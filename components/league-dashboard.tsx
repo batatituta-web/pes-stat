@@ -386,7 +386,7 @@ const TOURNAMENT_ICON_URLS: Record<string, string> = {
   'Coppa Italia': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-pqrVupw42dMJdoRZOVUuAsl1Oka10O.png',
   'Supercoppa Italiana': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-plKECjTHPEf6IGW6B4dUG4dDcxhK9C.png',
   'Liga Profesional Argentina': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-AaRbXtXzvGfrQhj1ivarZOeVEzRUL8.png',
-  'Liga Sudamericana': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/imagen_2026-12-01_090149259-9GngAfovzygjLbeFRXP2A6jcIyv6Wb.png',
+  'Liga Sudamericana': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/imagen_2026-12-01_091350164-I8OwareRsa3Q2fa5Lk13VjgQQv7WX7.png',
   'Premier League': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-a67gfsEmo8HkEvDlKn7bOJhatcuuCC.png',
   'Copa América': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/copaamerica-removebg-preview-0xvSe3oHQnsMbIZ1GJtzC2EEX6fQjZ.png',
   Eurocopa: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/imagen_2026-10-25_005104606-removebg-preview-zLkPER9zycualxFx5NZRVGmtxhU3jp.png',
