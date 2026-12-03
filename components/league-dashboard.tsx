@@ -253,6 +253,8 @@ function getTeamLogo(name: string): string | null {
     'Gremio': '/teams/gremio.png',
     'Internacional': '/teams/internacional.png',
     'Fluminense': '/teams/fluminense.png',
+    'Cerro Porteño': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-wHK6bPGscoA6MgE3rHifBEJG6byXcS.png',
+    'Deportivo Táchira': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-0p6ddY28yttiE4lM0TizIouqC7bxhI.png',
     'Alianza Lima': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-sWGv9jnXB0nMdc6owdvbhC1svf3p8v.png',
     'Peñarol': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-sVp1IYdpOyJsljEFBYL3rZreFiOr7m.png',
     'The Strongest': 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-w3Wf1bJ9zdYUHAKjWAw5ZPd712Yjf1.png',
