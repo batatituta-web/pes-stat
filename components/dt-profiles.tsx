@@ -1,43 +1,107 @@
 'use client'
 
-import { useState } from 'react'
-import { History, Trophy } from 'lucide-react'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { CirclePlus, History, LayoutDashboard, Shield, Trash2, Trophy } from 'lucide-react'
 
 const coaches = ['Wachimingo', 'Gaby_Gy', 'Sektor', 'Tapaia', 'VyteKing', 'Arieton', 'Angelios', 'Bot (NORMAL)', 'Bot (DIFICIL)']
 
-export function DtProfiles() {
+type PlayerStat = { id: string; name: string; goals: number; assists: number; penalties: number; yellowCards: number; redCards: number; injuries: number }
+type CoachTeam = { id: string; name: string; season: string; players: PlayerStat[] }
+export type CoachTeams = Record<string, CoachTeam[]>
+
+const fields: { key: keyof Omit<PlayerStat, 'id' | 'name'>; label: string }[] = [
+  { key: 'goals', label: 'Goles' }, { key: 'penalties', label: 'Penales' }, { key: 'assists', label: 'Asist.' },
+  { key: 'yellowCards', label: 'Amarillas' }, { key: 'redCards', label: 'Rojas' }, { key: 'injuries', label: 'Lesiones' },
+]
+const inputClass = 'mt-1 block w-full rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-3 py-2.5 text-sm text-white placeholder:text-emerald-200'
+
+export function DtProfiles({ coachTeams, canEdit, onChange, teamBadge }: { coachTeams: CoachTeams; canEdit: boolean; onChange: (teams: CoachTeams) => void; teamBadge: (name: string) => ReactNode }) {
   const [coach, setCoach] = useState(coaches[0])
+  const [tab, setTab] = useState<'Resumen' | 'Equipos'>('Resumen')
   const [activeSection, setActiveSection] = useState<'Palmarés' | 'Historial'>('Palmarés')
+  const [selectedTeamId, setSelectedTeamId] = useState('')
+  const [teamName, setTeamName] = useState('')
+  const [season, setSeason] = useState('')
+  const [playerName, setPlayerName] = useState('')
+  const [error, setError] = useState('')
+  const teams = coachTeams[coach] ?? []
+  const selectedTeam = teams.find((team) => team.id === selectedTeamId) ?? teams[0]
+
+  function updateTeams(next: CoachTeam[]) {
+    if (canEdit) onChange({ ...coachTeams, [coach]: next })
+  }
+
+  function addTeam(event: FormEvent) {
+    event.preventDefault()
+    if (!canEdit) return
+    const name = teamName.trim()
+    const match = season.trim().match(/^(\d{2}|\d{4})\s*\/\s*(\d{2}|\d{4})$/)
+    if (!name || !match) { setError('Ingresá un equipo y una temporada con el formato 24/25 o 2024/2025.'); return }
+    const shortSeason = `${match[1].slice(-2)}/${match[2].slice(-2)}`
+    if (teams.some((team) => team.name.toLocaleLowerCase() === name.toLocaleLowerCase() && team.season === shortSeason)) {
+      setError('Este equipo ya está agregado para esa temporada.'); return
+    }
+    const team: CoachTeam = { id: crypto.randomUUID(), name, season: shortSeason, players: [] }
+    updateTeams([...teams, team])
+    setSelectedTeamId(team.id)
+    setTeamName('')
+    setSeason('')
+    setError('')
+  }
+
+  function updateSelectedTeam(update: (team: CoachTeam) => CoachTeam) {
+    if (selectedTeam) updateTeams(teams.map((team) => team.id === selectedTeam.id ? update(team) : team))
+  }
+
+  function addPlayer(event: FormEvent) {
+    event.preventDefault()
+    const name = playerName.trim()
+    if (!canEdit || !name || !selectedTeam) return
+    updateSelectedTeam((team) => ({ ...team, players: [...(team.players ?? []), { id: crypto.randomUUID(), name, goals: 0, assists: 0, penalties: 0, yellowCards: 0, redCards: 0, injuries: 0 }] }))
+    setPlayerName('')
+  }
 
   return (
     <section aria-label="Perfiles DTs" className="mb-7">
-      <h1 className="flex flex-wrap items-center gap-3 text-3xl font-black tracking-tight sm:text-4xl">
-        <label htmlFor="coach-select">DT:</label>
-        <select id="coach-select" value={coach} onChange={(event) => setCoach(event.target.value)} className="h-10 rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)] px-3 text-sm font-semibold text-emerald-100 outline-none transition-colors hover:bg-[color:var(--pt-border)] focus:ring-2 focus:ring-[color:var(--pt-line)]">
-          {coaches.map((name) => <option key={name} value={name}>{name}</option>)}
-        </select>
-      </h1>
-      {coach === 'Wachimingo' && (
+      <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+        <h1 className="flex flex-wrap items-center gap-3 text-3xl font-black tracking-tight sm:text-4xl">
+          <label htmlFor="coach-select">DT:</label>
+          <select id="coach-select" value={coach} onChange={(event) => { setCoach(event.target.value); setSelectedTeamId(''); setError(''); setPlayerName('') }} className="h-10 rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)] px-3 text-sm font-semibold text-emerald-100 outline-none focus:ring-2 focus:ring-[color:var(--pt-line)]">
+            {coaches.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </h1>
+        <div className="flex flex-col items-start gap-2 md:items-end">
+          <nav aria-label="Vistas del perfil" className="inline-flex rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] p-1">
+            {([['Resumen', LayoutDashboard], ['Equipos', Shield]] as const).map(([name, Icon]) => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)} className={`flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-bold transition-colors ${tab === name ? 'bg-[color:var(--pt-border)] text-white' : 'text-emerald-100 hover:bg-[color:var(--pt-surface-hover)]'}`}><Icon className="size-4" aria-hidden="true" />{name}</button>)}
+          </nav>
+          <nav aria-label="Secciones del perfil" className="inline-flex rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] p-1">
+            {([['Palmarés', Trophy], ['Historial', History]] as const).map(([name, Icon]) => <button key={name} type="button" aria-pressed={activeSection === name} onClick={() => { setActiveSection(name); setTab('Resumen') }} className={`flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-bold transition-colors ${activeSection === name && tab === 'Resumen' ? 'bg-[color:var(--pt-border)] text-white' : 'text-emerald-100 hover:bg-[color:var(--pt-surface-hover)]'}`}><Icon className="size-4" aria-hidden="true" />{name}</button>)}
+          </nav>
+        </div>
+      </div>
+      {tab === 'Resumen' ? (
         <div className="mt-6 flex flex-col items-start gap-6 sm:flex-row">
-          <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-L5xTHrWz9XYncKG9K8t1GVGbMbtlDW.png" alt="Retrato de Wachimingo" className="aspect-square w-full max-w-64 rounded-xl object-cover" />
-          <h2 className="text-xl font-bold">Equipos dirigidos:</h2>
+          {coach === 'Wachimingo' && <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-L5xTHrWz9XYncKG9K8t1GVGbMbtlDW.png" alt="Retrato de Wachimingo" className="aspect-square w-full max-w-64 rounded-xl object-cover" />}
+          <div className="flex flex-col gap-3"><h2 className="text-xl font-bold">Equipos dirigidos:</h2>{teams.length ? <ul className="flex flex-wrap gap-2">{teams.map((team) => <li key={team.id} className="flex items-center gap-2 rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-3 py-2 text-sm font-semibold">{teamBadge(team.name)}{team.name} {team.season}</li>)}</ul> : <p className="text-sm text-emerald-100">Todavía no hay equipos agregados.</p>}</div>
+        </div>
+      ) : (
+        <div className="corner-style-surface mt-6 flex flex-col gap-5">
+          {canEdit && <form onSubmit={addTeam} className="flex flex-wrap items-end gap-2 rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)] p-4">
+            <label className="min-w-40 flex-1 text-xs font-bold text-emerald-100">Nuevo equipo<input required value={teamName} onChange={(event) => setTeamName(event.target.value)} placeholder="Nombre del equipo" className={inputClass} /></label>
+            <label className="w-36 text-xs font-bold text-emerald-100">Temporada<input required value={season} onChange={(event) => setSeason(event.target.value)} placeholder="24/25" className={inputClass} /></label>
+            <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--pt-border)] px-3 py-2.5 text-sm font-bold text-white hover:bg-[color:var(--pt-surface-strong)]"><CirclePlus className="size-4" />Agregar equipo</button>
+            {error && <p role="alert" className="w-full text-sm text-white">{error}</p>}
+          </form>}
+          <div className="grid items-start gap-5 xl:grid-cols-[240px_1fr]">
+            <div className="rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)] p-4"><h2 className="mb-3 font-bold">Equipos</h2><div className="flex gap-2 overflow-x-auto xl:flex-col">{teams.length ? teams.map((team) => <div key={team.id} className="flex shrink-0 items-center gap-2 xl:min-w-0 xl:shrink"><button type="button" aria-pressed={selectedTeam?.id === team.id} onClick={() => setSelectedTeamId(team.id)} className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-semibold ${selectedTeam?.id === team.id ? 'bg-[color:var(--pt-border)] text-white' : 'text-emerald-100 hover:bg-[color:var(--pt-surface)]'}`}>{teamBadge(team.name)}{team.name} {team.season}</button>{canEdit && <button type="button" aria-label={`Eliminar ${team.name} ${team.season}`} onClick={() => updateTeams(teams.filter((item) => item.id !== team.id))} className="rounded-lg p-2 text-emerald-100 hover:bg-[color:var(--pt-surface)]"><Trash2 className="size-4" /></button>}</div>) : <p className="text-sm text-emerald-100">Todavía no hay equipos agregados.</p>}</div></div>
+            {selectedTeam && <div className="overflow-hidden rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)]">
+              <div className="flex items-center gap-2 border-b border-[color:var(--pt-accent)] px-5 py-4"><span aria-hidden="true">{teamBadge(selectedTeam.name)}</span><h2 className="font-bold">{selectedTeam.name} {selectedTeam.season}</h2></div>
+              {canEdit && <form onSubmit={addPlayer} className="flex flex-wrap items-end gap-2 p-4"><label className="min-w-40 flex-1 text-xs font-bold text-emerald-100">Nuevo jugador<input required value={playerName} onChange={(event) => setPlayerName(event.target.value)} placeholder="Nombre del jugador" className={inputClass} /></label><button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--pt-border)] px-3 py-2.5 text-sm font-bold text-white hover:bg-[color:var(--pt-surface-strong)]"><CirclePlus className="size-4" />Agregar jugador</button></form>}
+              <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="px-3 py-3">Jugador</th>{fields.map((field) => <th key={field.key} className="px-3 py-3 text-center">{field.label}</th>)}{canEdit && <th className="px-3 py-3"><span className="sr-only">Eliminar</span></th>}</tr></thead><tbody>{(selectedTeam.players ?? []).map((player) => <tr key={player.id}><td className="min-w-40 px-3 py-2 font-semibold">{player.name}</td>{fields.map((field) => <td key={field.key} className="px-2 py-2 text-center">{canEdit ? <input type="number" min="0" step="1" aria-label={`${field.label} de ${player.name}`} value={player[field.key]} onChange={(event) => { const value = Math.max(0, Math.floor(Number(event.target.value) || 0)); updateSelectedTeam((team) => ({ ...team, players: team.players.map((item) => item.id === player.id ? { ...item, [field.key]: value } : item) })) }} className="w-16 rounded-md border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-2 py-1 text-center text-white" /> : player[field.key]}</td>)}{canEdit && <td className="px-3 py-2"><button type="button" aria-label={`Eliminar jugador ${player.name}`} onClick={() => updateSelectedTeam((team) => ({ ...team, players: team.players.filter((item) => item.id !== player.id) }))} className="rounded-lg p-2 text-emerald-100 hover:bg-[color:var(--pt-surface)]"><Trash2 className="size-4" /></button></td>}</tr>)}</tbody></table>{!(selectedTeam.players ?? []).length && <p className="px-5 py-6 text-center text-sm text-emerald-100">Todavía no hay jugadores en este equipo.</p>}</div>
+            </div>}
+          </div>
         </div>
       )}
-      <div className="mt-6 flex flex-col items-start gap-2">
-        <div className="inline-flex rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] p-1">
-          <button type="button" aria-current="page" className="rounded-lg bg-[color:var(--pt-border)] px-3 py-2 text-sm font-bold text-white">Equipos</button>
-        </div>
-        <nav aria-label="Secciones del perfil" className="inline-flex rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] p-1">
-          {(['Palmarés', 'Historial'] as const).map((section) => {
-            const Icon = section === 'Palmarés' ? Trophy : History
-            return (
-              <button key={section} type="button" aria-pressed={activeSection === section} onClick={() => setActiveSection(section)} className={`flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-bold transition-colors ${activeSection === section ? 'bg-[color:var(--pt-border)] text-white' : 'text-emerald-100 hover:bg-[color:var(--pt-surface-hover)]'}`}>
-                <Icon className="size-4" aria-hidden="true" />{section}
-              </button>
-            )
-          })}
-        </nav>
-      </div>
     </section>
   )
 }
