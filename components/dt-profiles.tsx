@@ -15,6 +15,9 @@ export function DtProfiles() {
           {coaches.map((name) => <option key={name} value={name}>{name}</option>)}
         </select>
       </h1>
+      {coach === 'Wachimingo' && (
+        <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-L5xTHrWz9XYncKG9K8t1GVGbMbtlDW.png" alt="Retrato de Wachimingo" className="mt-6 aspect-square w-full max-w-64 rounded-xl object-cover" />
+      )}
     </section>
   )
 }
