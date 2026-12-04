@@ -5,7 +5,7 @@ export type CoachTrophy = { tournament: string; season: string; team: string }
 export function CoachTrophyCabinet({ trophies }: { trophies: CoachTrophy[] }) {
   return (
     <section aria-label="Vitrina de trofeos" className="flex justify-center">
-      <div className="relative aspect-[479/588] w-full max-w-5xl sm:aspect-[3/2]">
+      <div className="relative aspect-[479/588] w-full sm:aspect-[3/2] xl:aspect-[2/1]">
         <div aria-hidden="true" className="absolute inset-0 bg-[url('/images/vitrina-metal.png')] bg-no-repeat" style={{ backgroundSize: '287.3% 130.6%', backgroundPosition: 'center 58.3%' }} />
         {trophies.length > 0 && (
           <ul aria-label="Trofeos ganados" tabIndex={0} className="absolute inset-x-[4%] top-[35%] bottom-[34%] flex items-end gap-2 overflow-x-auto pb-1 sm:gap-4">
