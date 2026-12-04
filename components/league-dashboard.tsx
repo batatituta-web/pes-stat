@@ -18,7 +18,7 @@ const createEmptyBracketMatch = (): BracketMatch => ({ home: '', away: '', homeG
 const createSingleFinalBracket = (): CopaVisualBracket => ({ round16: [], quarterfinals: [], semifinals: [], final: createEmptyBracketMatch() })
 const createQuarterfinalsFinalBracket = (): CopaVisualBracket => ({ round16: [], quarterfinals: Array.from({ length: 4 }, createEmptyBracketMatch), semifinals: Array.from({ length: 2 }, createEmptyBracketMatch), final: createEmptyBracketMatch() })
 const createFullBracket = (): CopaVisualBracket => ({ round16: Array.from({ length: 4 }, createEmptyBracketMatch), quarterfinals: Array.from({ length: 4 }, createEmptyBracketMatch), semifinals: Array.from({ length: 2 }, createEmptyBracketMatch), final: createEmptyBracketMatch() })
-const ELIMINATION_TOURNAMENTS = new Set(['Copa América', 'Eurocopa', 'Community Shield', 'Supercopa de España', 'Supercoppa Italiana', 'UEFA Super Cup', 'FA Cup', 'Copa Argentina', 'Supercopa Argentina', 'Copa del Rey', 'Coppa Italia', 'Copa do Brasil', 'Copa Sudamericana', 'Supercopa Sudamericana', 'Champions League', 'Europa League', 'UEFA Champions League', 'Libertadores', 'Sudamericana', 'Recopa Sudamericana', 'Mundial de Clubes', 'Mundial'])
+const ELIMINATION_TOURNAMENTS = new Set(['Copa América', 'Eurocopa', 'Community Shield', 'Supercopa de España', 'Supercoppa Italiana', 'UEFA Super Cup', 'FA Cup', 'Copa Argentina', 'Supercopa Argentina', 'Copa del Rey', 'Coppa Italia', 'Copa do Brasil', 'Supercopa Rei', 'Copa Sudamericana', 'Supercopa Sudamericana', 'Champions League', 'Europa League', 'UEFA Champions League', 'Libertadores', 'Sudamericana', 'Recopa Sudamericana', 'Mundial de Clubes', 'Mundial'])
 const getBracketTeamProgress = (bracket: CopaVisualBracket, competition: string) => {
   const progress = new Map<string, number>()
   const rounds: Array<[keyof CopaVisualBracket, number]> = [['round16', 1], ['quarterfinals', 2], ['semifinals', 3], ['final', 4]]
@@ -386,12 +386,12 @@ function tournamentDisplayName(tournament: string) {
   return tournament
 }
 
-const SEASON_TOURNAMENTS = new Set(['Premier League', 'FA Cup', 'Community Shield', 'Copa Argentina', 'Supercopa Argentina', 'La Liga', 'Copa del Rey', 'Supercopa de España', 'Serie A', 'Coppa Italia', 'Supercoppa Italiana', 'UEFA Super Cup', 'Brasileirao', 'Copa do Brasil', 'Liga Profesional Argentina', 'Liga Sudamericana', 'Copa Sudamericana', 'Supercopa Sudamericana', 'Champions League', 'Europa League', 'Libertadores', 'Sudamericana', 'Recopa Sudamericana'])
+const SEASON_TOURNAMENTS = new Set(['Premier League', 'FA Cup', 'Community Shield', 'Copa Argentina', 'Supercopa Argentina', 'La Liga', 'Copa del Rey', 'Supercopa de España', 'Serie A', 'Coppa Italia', 'Supercoppa Italiana', 'UEFA Super Cup', 'Brasileirao', 'Copa do Brasil', 'Supercopa Rei', 'Liga Profesional Argentina', 'Liga Sudamericana', 'Copa Sudamericana', 'Supercopa Sudamericana', 'Champions League', 'Europa League', 'Libertadores', 'Sudamericana', 'Recopa Sudamericana'])
 const EMPTY_TOURNAMENTS = new Set(['test', 'Europa League', 'Liga Profesional Argentina', 'Copa Argentina', 'UEFA Super Cup', 'Liga Sudamericana', 'Copa Sudamericana', 'Libertadores', 'Sudamericana', 'Recopa Sudamericana'])
 const CUP_BY_LEAGUE: Record<string, string> = { 'Premier League': 'FA Cup', 'Liga Profesional Argentina': 'Copa Argentina', 'La Liga': 'Copa del Rey', 'Serie A': 'Coppa Italia', Brasileirao: 'Copa do Brasil', 'Liga Sudamericana': 'Copa Sudamericana', 'Champions League': 'Europa League', Libertadores: 'Sudamericana' }
-const SUPER_CUP_BY_LEAGUE: Record<string, string> = { 'Liga Profesional Argentina': 'Supercopa Argentina', 'La Liga': 'Supercopa de España', 'Serie A': 'Supercoppa Italiana', 'Liga Sudamericana': 'Supercopa Sudamericana', Libertadores: 'Recopa Sudamericana' }
+const SUPER_CUP_BY_LEAGUE: Record<string, string> = { 'Liga Profesional Argentina': 'Supercopa Argentina', 'La Liga': 'Supercopa de España', 'Serie A': 'Supercoppa Italiana', Brasileirao: 'Supercopa Rei', 'Liga Sudamericana': 'Supercopa Sudamericana', Libertadores: 'Recopa Sudamericana' }
 const SUPER_CUP_LEAGUE: Record<string, string> = Object.fromEntries(Object.entries(SUPER_CUP_BY_LEAGUE).map(([league, superCup]) => [superCup, league]))
-const SINGLE_FINAL_TOURNAMENTS = new Set(['Community Shield', 'Supercopa de España', 'Supercoppa Italiana', 'UEFA Super Cup', 'Supercopa Argentina', 'Supercopa Sudamericana', 'Recopa Sudamericana'])
+const SINGLE_FINAL_TOURNAMENTS = new Set(['Community Shield', 'Supercopa de España', 'Supercoppa Italiana', 'UEFA Super Cup', 'Supercopa Argentina', 'Supercopa Rei', 'Supercopa Sudamericana', 'Recopa Sudamericana'])
 const CHAMPIONS_LEAGUE_ICON_URL = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-oasYh6jLRwzebDAznpzRaIkcUPmdgZ.png'
 const TOURNAMENT_ICON_URLS: Record<string, string> = {
   'Champions League': CHAMPIONS_LEAGUE_ICON_URL,
