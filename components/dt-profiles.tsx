@@ -1,11 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { History, Trophy } from 'lucide-react'
 
 const coaches = ['Wachimingo', 'Gaby_Gy', 'Sektor', 'Tapaia', 'VyteKing', 'Arieton', 'Angelios', 'Bot (NORMAL)', 'Bot (DIFICIL)']
 
 export function DtProfiles() {
   const [coach, setCoach] = useState(coaches[0])
+  const [activeSection, setActiveSection] = useState<'Palmarés' | 'Historial'>('Palmarés')
 
   return (
     <section aria-label="Perfiles DTs" className="mb-7">
@@ -21,6 +23,21 @@ export function DtProfiles() {
           <h2 className="text-xl font-bold">Equipos dirigidos:</h2>
         </div>
       )}
+      <div className="mt-6 flex flex-col items-start gap-2">
+        <div className="inline-flex rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] p-1">
+          <button type="button" aria-current="page" className="rounded-lg bg-[color:var(--pt-border)] px-3 py-2 text-sm font-bold text-white">Equipos</button>
+        </div>
+        <nav aria-label="Secciones del perfil" className="inline-flex rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] p-1">
+          {(['Palmarés', 'Historial'] as const).map((section) => {
+            const Icon = section === 'Palmarés' ? Trophy : History
+            return (
+              <button key={section} type="button" aria-pressed={activeSection === section} onClick={() => setActiveSection(section)} className={`flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-bold transition-colors ${activeSection === section ? 'bg-[color:var(--pt-border)] text-white' : 'text-emerald-100 hover:bg-[color:var(--pt-surface-hover)]'}`}>
+                <Icon className="size-4" aria-hidden="true" />{section}
+              </button>
+            )
+          })}
+        </nav>
+      </div>
     </section>
   )
 }
