@@ -16,7 +16,10 @@ export function DtProfiles() {
         </select>
       </h1>
       {coach === 'Wachimingo' && (
-        <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-L5xTHrWz9XYncKG9K8t1GVGbMbtlDW.png" alt="Retrato de Wachimingo" className="mt-6 aspect-square w-full max-w-64 rounded-xl object-cover" />
+        <div className="mt-6 flex flex-col items-start gap-6 sm:flex-row">
+          <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-L5xTHrWz9XYncKG9K8t1GVGbMbtlDW.png" alt="Retrato de Wachimingo" className="aspect-square w-full max-w-64 rounded-xl object-cover" />
+          <h2 className="text-xl font-bold">Equipos dirigidos:</h2>
+        </div>
       )}
     </section>
   )
