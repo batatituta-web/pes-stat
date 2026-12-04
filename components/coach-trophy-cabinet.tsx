@@ -12,26 +12,25 @@ export function CoachTrophyCabinet({ trophies }: { trophies: CoachTrophy[] }) {
         </div>
         <span className="rounded-full border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-3 py-1 text-sm font-bold text-emerald-100">{trophies.length} {trophies.length === 1 ? 'título' : 'títulos'}</span>
       </div>
-      <div className="min-h-64 p-5 sm:p-7">
-        {trophies.length > 0 ? (
-          <ul className="flex flex-wrap items-stretch gap-4">
+      <div className="relative aspect-[1376/768] bg-[url('/images/vitrina-trofeos.png')] bg-cover bg-center">
+        {trophies.length > 0 && (
+          <ul aria-label="Trofeos ganados" className="absolute inset-x-[17%] top-[24%] bottom-[22%] flex items-end gap-2 overflow-x-auto pb-2 sm:gap-4">
             {trophies.map((trophy) => (
-              <li key={`${trophy.tournament}::${trophy.season}::${trophy.team}`} className="flex min-h-48 w-full flex-col items-center justify-end gap-2 rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-4 py-5 text-center sm:w-48">
-                <Trophy aria-hidden="true" className="size-16 text-amber-300" strokeWidth={1.5} />
-                <p className="text-sm font-bold text-white">{trophy.tournament}</p>
-                <p className="text-sm text-emerald-100">{trophy.team} · {trophy.season}</p>
+              <li key={`${trophy.tournament}::${trophy.season}::${trophy.team}`} className="flex w-28 shrink-0 flex-col items-center gap-1 rounded-lg bg-[color:var(--pt-deep)]/90 p-2 text-center sm:w-36 sm:p-3">
+                <Trophy aria-hidden="true" className="size-8 text-amber-300 sm:size-14" strokeWidth={1.5} />
+                <p className="text-sm font-bold leading-tight text-white">{trophy.tournament}</p>
+                <p className="text-sm leading-tight text-emerald-100">{trophy.team} · {trophy.season}</p>
               </li>
             ))}
           </ul>
-        ) : (
-          <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-center">
-            <Trophy aria-hidden="true" className="size-14 text-emerald-200/60" strokeWidth={1.25} />
-            <p className="font-bold text-white">La vitrina todavía está vacía</p>
-            <p className="max-w-md text-sm leading-relaxed text-emerald-100">Los títulos aparecerán aquí cuando se registre un campeón para un equipo y temporada de este DT.</p>
-          </div>
         )}
       </div>
-      <div aria-hidden="true" className="h-3 border-t border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)]" />
+      {trophies.length === 0 && (
+        <div className="flex flex-col items-center gap-1 bg-[color:var(--pt-surface-hover)] px-5 py-4 text-center">
+          <p className="font-bold text-white">La vitrina todavía está vacía</p>
+          <p className="max-w-md text-sm leading-relaxed text-emerald-100">Los títulos aparecerán aquí cuando se registre un campeón para un equipo y temporada de este DT.</p>
+        </div>
+      )}
     </section>
   )
 }
