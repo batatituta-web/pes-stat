@@ -8,6 +8,16 @@ const coaches = ['Wachimingo', 'Gaby_Gy', 'Sektor', 'Tapaia', 'VyteKing', 'Ariet
 type PlayerStat = { id: string; name: string; goals: number; assists: number; penalties: number; yellowCards: number; redCards: number; injuries: number }
 type CoachTeam = { id: string; name: string; season: string; players: PlayerStat[] }
 export type CoachTeams = Record<string, CoachTeam[]>
+type TournamentSnapshot = { players?: { id: string; name: string }[]; playerStats?: Record<string, PlayerStat[]> }
+
+function normalizeTeamName(name: string) {
+  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+}
+
+function shortSeasonValue(season: string) {
+  const parts = season.split('/')
+  return parts.length === 2 ? parts.map((part) => part.trim().slice(-2)).join('/') : ''
+}
 
 const fields: { key: keyof Omit<PlayerStat, 'id' | 'name'>; label: string }[] = [
   { key: 'goals', label: 'Goles' }, { key: 'penalties', label: 'Penales' }, { key: 'assists', label: 'Asist.' },
@@ -15,7 +25,7 @@ const fields: { key: keyof Omit<PlayerStat, 'id' | 'name'>; label: string }[] = 
 ]
 const inputClass = 'mt-1 block w-full rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-3 py-2.5 text-sm text-white placeholder:text-emerald-200'
 
-export function DtProfiles({ coachTeams, canEdit, onChange, teamBadge }: { coachTeams: CoachTeams; canEdit: boolean; onChange: (teams: CoachTeams) => void; teamBadge: (name: string) => ReactNode }) {
+export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, teamBadge }: { coachTeams: CoachTeams; tournamentStates: Record<string, TournamentSnapshot>; canEdit: boolean; onChange: (teams: CoachTeams) => void; teamBadge: (name: string) => ReactNode }) {
   const [coach, setCoach] = useState(coaches[0])
   const [tab, setTab] = useState<'Resumen' | 'Equipos'>('Resumen')
   const [activeSection, setActiveSection] = useState<'Palmarés' | 'Historial'>('Palmarés')
@@ -26,6 +36,17 @@ export function DtProfiles({ coachTeams, canEdit, onChange, teamBadge }: { coach
   const [error, setError] = useState('')
   const teams = coachTeams[coach] ?? []
   const selectedTeam = teams.find((team) => team.id === selectedTeamId) ?? teams[0]
+  const summaryTeams = teams.filter((team, index) => teams.findIndex((item) => normalizeTeamName(item.name) === normalizeTeamName(team.name)) === index)
+  const availableTeamNames = Array.from(new Set(Object.entries(tournamentStates).flatMap(([key, state]) => {
+    const tournamentSeason = key.split('::')[1]
+    return tournamentSeason && shortSeasonValue(tournamentSeason) === shortSeasonValue(season) ? (state.players ?? []).map((team) => team.name) : []
+  }))).sort((a, b) => a.localeCompare(b))
+  const tournamentResults = selectedTeam ? Object.entries(tournamentStates).flatMap(([key, state]) => {
+    const [tournament, tournamentSeason] = key.split('::')
+    if (!tournamentSeason || shortSeasonValue(tournamentSeason) !== shortSeasonValue(selectedTeam.season)) return []
+    const team = state.players?.find((player) => normalizeTeamName(player.name) === normalizeTeamName(selectedTeam.name))
+    return team ? [{ tournament, players: state.playerStats?.[team.id] ?? [] }] : []
+  }).sort((a, b) => a.tournament.localeCompare(b.tournament)) : []
 
   function updateTeams(next: CoachTeam[]) {
     if (canEdit) onChange({ ...coachTeams, [coach]: next })
@@ -38,7 +59,7 @@ export function DtProfiles({ coachTeams, canEdit, onChange, teamBadge }: { coach
     const match = season.trim().match(/^(\d{2}|\d{4})\s*\/\s*(\d{2}|\d{4})$/)
     if (!name || !match) { setError('Ingresá un equipo y una temporada con el formato 24/25 o 2024/2025.'); return }
     const shortSeason = `${match[1].slice(-2)}/${match[2].slice(-2)}`
-    if (teams.some((team) => team.name.toLocaleLowerCase() === name.toLocaleLowerCase() && team.season === shortSeason)) {
+    if (teams.some((team) => normalizeTeamName(team.name) === normalizeTeamName(name) && shortSeasonValue(team.season) === shortSeason)) {
       setError('Este equipo ya está agregado para esa temporada.'); return
     }
     const team: CoachTeam = { id: crypto.randomUUID(), name, season: shortSeason, players: [] }
@@ -82,12 +103,12 @@ export function DtProfiles({ coachTeams, canEdit, onChange, teamBadge }: { coach
       {tab === 'Resumen' ? (
         <div className="mt-6 flex flex-col items-start gap-6 sm:flex-row">
           {coach === 'Wachimingo' && <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-L5xTHrWz9XYncKG9K8t1GVGbMbtlDW.png" alt="Retrato de Wachimingo" className="aspect-square w-full max-w-64 rounded-xl object-cover" />}
-          <div className="flex flex-col gap-3"><h2 className="text-xl font-bold">Equipos dirigidos:</h2>{teams.length ? <ul className="flex flex-wrap gap-2">{teams.map((team) => <li key={team.id} className="flex items-center gap-2 rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-3 py-2 text-sm font-semibold">{teamBadge(team.name)}{team.name} {team.season}</li>)}</ul> : <p className="text-sm text-emerald-100">Todavía no hay equipos agregados.</p>}</div>
+          <div className="flex flex-col gap-3"><h2 className="text-xl font-bold">Equipos dirigidos:</h2>{summaryTeams.length ? <ul className="flex flex-wrap gap-2">{summaryTeams.map((team) => <li key={team.id} className="flex items-center gap-2 rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-3 py-2 text-sm font-semibold">{teamBadge(team.name)}{team.name}</li>)}</ul> : <p className="text-sm text-emerald-100">Todavía no hay equipos agregados.</p>}</div>
         </div>
       ) : (
         <div className="corner-style-surface mt-6 flex flex-col gap-5">
           {canEdit && <form onSubmit={addTeam} className="flex flex-wrap items-end gap-2 rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)] p-4">
-            <label className="min-w-40 flex-1 text-xs font-bold text-emerald-100">Nuevo equipo<input required value={teamName} onChange={(event) => setTeamName(event.target.value)} placeholder="Nombre del equipo" className={inputClass} /></label>
+            <label className="min-w-40 flex-1 text-xs font-bold text-emerald-100">Nuevo equipo<input required list="available-coach-teams" value={teamName} onChange={(event) => setTeamName(event.target.value)} placeholder="Nombre del equipo" className={inputClass} /><datalist id="available-coach-teams">{availableTeamNames.map((name) => <option key={name} value={name} />)}</datalist></label>
             <label className="w-36 text-xs font-bold text-emerald-100">Temporada<input required value={season} onChange={(event) => setSeason(event.target.value)} placeholder="24/25" className={inputClass} /></label>
             <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--pt-border)] px-3 py-2.5 text-sm font-bold text-white hover:bg-[color:var(--pt-surface-strong)]"><CirclePlus className="size-4" />Agregar equipo</button>
             {error && <p role="alert" className="w-full text-sm text-white">{error}</p>}
@@ -96,8 +117,17 @@ export function DtProfiles({ coachTeams, canEdit, onChange, teamBadge }: { coach
             <div className="rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)] p-4"><h2 className="mb-3 font-bold">Equipos</h2><div className="flex gap-2 overflow-x-auto xl:flex-col">{teams.length ? teams.map((team) => <div key={team.id} className="flex shrink-0 items-center gap-2 xl:min-w-0 xl:shrink"><button type="button" aria-pressed={selectedTeam?.id === team.id} onClick={() => setSelectedTeamId(team.id)} className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-semibold ${selectedTeam?.id === team.id ? 'bg-[color:var(--pt-border)] text-white' : 'text-emerald-100 hover:bg-[color:var(--pt-surface)]'}`}>{teamBadge(team.name)}{team.name} {team.season}</button>{canEdit && <button type="button" aria-label={`Eliminar ${team.name} ${team.season}`} onClick={() => updateTeams(teams.filter((item) => item.id !== team.id))} className="rounded-lg p-2 text-emerald-100 hover:bg-[color:var(--pt-surface)]"><Trash2 className="size-4" /></button>}</div>) : <p className="text-sm text-emerald-100">Todavía no hay equipos agregados.</p>}</div></div>
             {selectedTeam && <div className="overflow-hidden rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)]">
               <div className="flex items-center gap-2 border-b border-[color:var(--pt-accent)] px-5 py-4"><span aria-hidden="true">{teamBadge(selectedTeam.name)}</span><h2 className="font-bold">{selectedTeam.name} {selectedTeam.season}</h2></div>
+              <div className="flex flex-col gap-4 p-4">
+                <h3 className="font-bold">Estadísticas por torneo</h3>
+                {tournamentResults.length ? tournamentResults.map((result) => <section key={result.tournament} className="overflow-x-auto rounded-xl border border-[color:var(--pt-accent)]">
+                  <h4 className="px-3 py-3 font-semibold">{result.tournament}</h4>
+                  <table className="w-full text-left text-sm"><thead><tr><th className="px-3 py-2">Jugador</th>{fields.map((field) => <th key={field.key} className="px-3 py-2 text-center">{field.label}</th>)}</tr></thead><tbody>{result.players.map((player) => <tr key={player.id}><td className="min-w-40 px-3 py-2 font-semibold">{player.name}</td>{fields.map((field) => <td key={field.key} className="px-3 py-2 text-center">{player[field.key]}</td>)}</tr>)}</tbody></table>
+                  {!result.players.length && <p className="px-3 pb-3 text-sm text-emerald-100">Todavía no hay jugadores cargados en este torneo.</p>}
+                </section>) : <p className="text-sm text-emerald-100">No se encontró este equipo en los torneos de la temporada. Comprobá que el nombre coincida con el del torneo.</p>}
+              </div>
+              {(canEdit || (selectedTeam.players ?? []).length > 0) && <h3 className="border-t border-[color:var(--pt-accent)] px-4 pt-4 font-bold">Estadísticas cargadas manualmente</h3>}
               {canEdit && <form onSubmit={addPlayer} className="flex flex-wrap items-end gap-2 p-4"><label className="min-w-40 flex-1 text-xs font-bold text-emerald-100">Nuevo jugador<input required value={playerName} onChange={(event) => setPlayerName(event.target.value)} placeholder="Nombre del jugador" className={inputClass} /></label><button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--pt-border)] px-3 py-2.5 text-sm font-bold text-white hover:bg-[color:var(--pt-surface-strong)]"><CirclePlus className="size-4" />Agregar jugador</button></form>}
-              <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="px-3 py-3">Jugador</th>{fields.map((field) => <th key={field.key} className="px-3 py-3 text-center">{field.label}</th>)}{canEdit && <th className="px-3 py-3"><span className="sr-only">Eliminar</span></th>}</tr></thead><tbody>{(selectedTeam.players ?? []).map((player) => <tr key={player.id}><td className="min-w-40 px-3 py-2 font-semibold">{player.name}</td>{fields.map((field) => <td key={field.key} className="px-2 py-2 text-center">{canEdit ? <input type="number" min="0" step="1" aria-label={`${field.label} de ${player.name}`} value={player[field.key]} onChange={(event) => { const value = Math.max(0, Math.floor(Number(event.target.value) || 0)); updateSelectedTeam((team) => ({ ...team, players: team.players.map((item) => item.id === player.id ? { ...item, [field.key]: value } : item) })) }} className="w-16 rounded-md border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-2 py-1 text-center text-white" /> : player[field.key]}</td>)}{canEdit && <td className="px-3 py-2"><button type="button" aria-label={`Eliminar jugador ${player.name}`} onClick={() => updateSelectedTeam((team) => ({ ...team, players: team.players.filter((item) => item.id !== player.id) }))} className="rounded-lg p-2 text-emerald-100 hover:bg-[color:var(--pt-surface)]"><Trash2 className="size-4" /></button></td>}</tr>)}</tbody></table>{!(selectedTeam.players ?? []).length && <p className="px-5 py-6 text-center text-sm text-emerald-100">Todavía no hay jugadores en este equipo.</p>}</div>
+              {(canEdit || (selectedTeam.players ?? []).length > 0) && <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="px-3 py-3">Jugador</th>{fields.map((field) => <th key={field.key} className="px-3 py-3 text-center">{field.label}</th>)}{canEdit && <th className="px-3 py-3"><span className="sr-only">Eliminar</span></th>}</tr></thead><tbody>{(selectedTeam.players ?? []).map((player) => <tr key={player.id}><td className="min-w-40 px-3 py-2 font-semibold">{player.name}</td>{fields.map((field) => <td key={field.key} className="px-2 py-2 text-center">{canEdit ? <input type="number" min="0" step="1" aria-label={`${field.label} de ${player.name}`} value={player[field.key]} onChange={(event) => { const value = Math.max(0, Math.floor(Number(event.target.value) || 0)); updateSelectedTeam((team) => ({ ...team, players: team.players.map((item) => item.id === player.id ? { ...item, [field.key]: value } : item) })) }} className="w-16 rounded-md border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-2 py-1 text-center text-white" /> : player[field.key]}</td>)}{canEdit && <td className="px-3 py-2"><button type="button" aria-label={`Eliminar jugador ${player.name}`} onClick={() => updateSelectedTeam((team) => ({ ...team, players: team.players.filter((item) => item.id !== player.id) }))} className="rounded-lg p-2 text-emerald-100 hover:bg-[color:var(--pt-surface)]"><Trash2 className="size-4" /></button></td>}</tr>)}</tbody></table>{!(selectedTeam.players ?? []).length && <p className="px-5 py-6 text-center text-sm text-emerald-100">Todavía no hay jugadores en este equipo.</p>}</div>}
             </div>}
           </div>
         </div>
