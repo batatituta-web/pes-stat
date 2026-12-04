@@ -2,7 +2,7 @@
 
 import useSWR from 'swr'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, Circle, CirclePlus, Globe2, LayoutDashboard, ListOrdered, MoreHorizontal, Play, Square, Trash2, Settings2, Shield, Trophy } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Circle, CirclePlus, Globe2, LayoutDashboard, ListOrdered, MoreHorizontal, Play, Square, Trash2, Settings2, Shield, Trophy, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { stableStringify } from '@/lib/sync-utils'
 import { authClient } from '@/lib/auth-client'
@@ -857,6 +857,7 @@ export function LeagueDashboard() {
         <aside className="corner-style-surface max-h-[calc(100vh-5rem)] shrink-0 overflow-y-auto border-b border-[color:var(--pt-border)] bg-transparent p-4 lg:h-fit lg:max-h-none lg:overflow-visible lg:w-72 lg:border-b-0 lg:border-r-0 lg:p-3">
           <nav aria-label="Navegación principal y de torneos" className="flex flex-col gap-2">
             <button type="button" aria-current={activeTournament === 'General' ? 'page' : undefined} onClick={() => selectTournament('General')} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold uppercase tracking-wide transition-colors hover:bg-[color:var(--pt-surface)] hover:text-white ${activeTournament === 'General' ? 'bg-[color:var(--pt-border)] text-white' : 'text-emerald-100'}`}><LayoutDashboard className="size-4" />General</button>
+            <button type="button" className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold uppercase tracking-wide text-emerald-100 transition-colors hover:bg-[color:var(--pt-surface)] hover:text-white"><Users className="size-4" />Perfiles DTs</button>
           </nav>
           <div className="flex items-center gap-2 px-3 pb-3 pt-3"><Globe2 className="size-4 text-emerald-200" /><span className="text-sm font-bold uppercase tracking-[0.16em] text-emerald-100">Torneos</span></div>
           <nav aria-label="Navegación de torneos" className="flex flex-col gap-2">
