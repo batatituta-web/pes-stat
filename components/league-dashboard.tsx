@@ -425,7 +425,7 @@ function TournamentSidebarIcon({ tournament, className }: { tournament: string; 
 }
 const SEASONS = ['2024/2025', '2026/2027'] as const
 type Season = (typeof SEASONS)[number]
-const CANCELLED_SEASONS = new Set(['Serie A::2026/2027', 'Coppa Italia::2026/2027', 'Supercoppa Italiana::2026/2027', 'Recopa Sudamericana::2024/2025'])
+const CANCELLED_SEASONS = new Set(['Serie A::2026/2027', 'Coppa Italia::2026/2027', 'Supercoppa Italiana::2026/2027', 'Recopa Sudamericana::2024/2025', 'Supercopa Rei::2024/2025', 'Supercopa Argentina::2024/2025', 'Supercopa Sudamericana::2024/2025'])
 function isCancelledSeason(tournament: string, season: Season) {
   return CANCELLED_SEASONS.has(`${tournament}::${season}`)
 }
