@@ -4,11 +4,11 @@ export type CoachTrophy = { tournament: string; season: string; team: string }
 
 export function CoachTrophyCabinet({ trophies }: { trophies: CoachTrophy[] }) {
   return (
-    <section aria-label="Vitrina de trofeos">
-      <div className="relative aspect-[1376/768]">
-        <div aria-hidden="true" className="absolute inset-0 bg-[url('/images/vitrina-trofeos.png')] bg-cover bg-center" style={{ clipPath: 'polygon(8% 6%, 92.5% 6%, 92% 10%, 89.5% 10%, 89.5% 88%, 91% 88%, 91% 100%, 9.5% 100%, 9.5% 88%, 10.5% 88%, 10.5% 10%, 8.5% 10%)' }} />
+    <section aria-label="Vitrina de trofeos" className="flex justify-center">
+      <div className="relative aspect-[479/588] w-full max-w-xl">
+        <div aria-hidden="true" className="absolute inset-0 bg-[url('/images/vitrina-metal.png')] bg-no-repeat" style={{ backgroundSize: '287.3% 130.6%', backgroundPosition: 'center 58.3%' }} />
         {trophies.length > 0 && (
-          <ul aria-label="Trofeos ganados" className="absolute inset-x-[17%] top-[24%] bottom-[22%] flex items-end gap-2 overflow-x-auto pb-2 sm:gap-4">
+          <ul aria-label="Trofeos ganados" tabIndex={0} className="absolute inset-x-[4%] top-[35%] bottom-[34%] flex items-end gap-2 overflow-x-auto pb-1 sm:gap-4">
             {trophies.map((trophy) => (
               <li key={`${trophy.tournament}::${trophy.season}::${trophy.team}`} className="flex w-28 shrink-0 flex-col items-center gap-1 rounded-lg bg-[color:var(--pt-deep)]/90 p-2 text-center sm:w-36 sm:p-3">
                 <Trophy aria-hidden="true" className="size-8 text-amber-300 sm:size-14" strokeWidth={1.5} />
