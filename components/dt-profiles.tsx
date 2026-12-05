@@ -1,5 +1,7 @@
 'use client'
 
+import { normalizeTeamDisplayName } from '@/lib/team-name'
+
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { CirclePlus, History, LayoutDashboard, Shield, Trash2, Trophy } from 'lucide-react'
 import { CoachTrophyCabinet } from './coach-trophy-cabinet'
@@ -69,7 +71,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
   function addTeam(event: FormEvent) {
     event.preventDefault()
     if (!canEdit) return
-    const name = teamName.trim()
+    const name = normalizeTeamDisplayName(teamName.trim())
     const match = season.trim().match(/^(\d{2}|\d{4})\s*\/\s*(\d{2}|\d{4})$/)
     if (!name || !match) { setError('Ingresá un equipo y una temporada con el formato 24/25 o 2024/2025.'); return }
     const shortSeason = `${match[1].slice(-2)}/${match[2].slice(-2)}`

@@ -9,6 +9,7 @@ import { authClient } from '@/lib/auth-client'
 import { AuthControls } from '@/components/auth-controls'
 import { DtProfiles, type CoachTeams } from '@/components/dt-profiles'
 import { calculateTable } from '@/lib/league-standings'
+import { normalizeTeamDisplayName } from '@/lib/team-name'
 
 type Player = { id: string; name: string; initials: string; color: string }
 type TournamentGroup = 'A' | 'B' | 'C' | 'D'
@@ -68,6 +69,10 @@ function highlightAbandonment(text: string | undefined) {
 
 type TournamentStateSnapshot = { players?: Player[]; matches?: Match[]; playerStats?: Record<string, PlayerStat[]>; teamGroups?: Record<string, TournamentGroup>; copaBracket?: CopaBracket; copaVisualBracket?: CopaVisualBracket; copaChampion?: string }
 
+const normalizeTeam = <T extends { name: string }>(team: T): T => ({ ...team, name: normalizeTeamDisplayName(team.name) })
+const normalizeTournamentStates = <T extends { players?: Player[] }>(states: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(states).map(([key, state]) => [key, { ...state, ...(Array.isArray(state.players) ? { players: state.players.map(normalizeTeam) } : {}) }]))
+const normalizeCoachTeams = (teams: CoachTeams): CoachTeams => Object.fromEntries(Object.entries(teams).map(([coach, coachTeams]) => [coach, coachTeams.map(normalizeTeam)]))
+
 const getTournamentGroupLabels = (tournament: string): TournamentGroup[] => ['Champions League', 'Libertadores'].includes(tournament) ? ['A', 'B', 'C', 'D'] : ['Copa América', 'Eurocopa'].includes(tournament) ? ['A', 'B'] : []
 const getDefaultTeamGroups = (tournament: string, players: Player[]): Record<string, TournamentGroup> => {
   const groupLabels = getTournamentGroupLabels(tournament)
@@ -75,7 +80,7 @@ const getDefaultTeamGroups = (tournament: string, players: Player[]): Record<str
 }
 
 const initialPlayers: Player[] = [
-  { id: 'racing', name: 'Racing Club', initials: 'RC', color: 'bg-sky-500' },
+  { id: 'racing', name: 'Racing', initials: 'RC', color: 'bg-sky-500' },
   { id: 'river', name: 'River Plate', initials: 'RP', color: 'bg-rose-500' },
   { id: 'boca', name: 'Boca Juniors', initials: 'BJ', color: 'bg-amber-500' },
   { id: 'independiente', name: 'Independiente', initials: 'IN', color: 'bg-red-500' },
@@ -550,15 +555,15 @@ export function LeagueDashboard() {
         const remoteState = stableStringify(sharedState)
         lastSyncedRef.current = remoteState
         lastRemoteStateRef.current = remoteState
-        const remotePlayers = Array.isArray(selectedState.players) ? selectedState.players : initialPlayers
+        const remotePlayers = Array.isArray(selectedState.players) ? selectedState.players.map(normalizeTeam) : initialPlayers
         const remotePlayerIds = new Set(remotePlayers.map((player: Player) => player.id))
         const remoteMatches = Array.isArray(selectedState.matches) ? selectedState.matches.filter((match: Match) => match.status !== 'upcoming' || (remotePlayerIds.has(match.home) && remotePlayerIds.has(match.away))) : initialMatches
         if (Array.isArray(selectedState.players)) setPlayers(remotePlayers)
         if (Array.isArray(selectedState.matches)) setMatches(remoteMatches)
         if (selectedState.playerStats && typeof selectedState.playerStats === 'object') setPlayerStats(selectedState.playerStats)
         setTeamGroups({ ...getDefaultTeamGroups(remoteTournament, remotePlayers), ...selectedState.teamGroups })
-        if (state.tournamentStates && typeof state.tournamentStates === 'object') setTournamentStates(state.tournamentStates)
-        if (state.coachTeams && typeof state.coachTeams === 'object' && !Array.isArray(state.coachTeams)) setCoachTeams(state.coachTeams)
+        if (state.tournamentStates && typeof state.tournamentStates === 'object') setTournamentStates(normalizeTournamentStates(state.tournamentStates))
+        if (state.coachTeams && typeof state.coachTeams === 'object' && !Array.isArray(state.coachTeams)) setCoachTeams(normalizeCoachTeams(state.coachTeams))
         if (selectedState.copaBracket && typeof selectedState.copaBracket === 'object') setCopaBracket(selectedState.copaBracket)
         if (selectedState.copaVisualBracket && typeof selectedState.copaVisualBracket === 'object') setCopaVisualBracket(selectedState.copaVisualBracket)
         if (typeof selectedState.copaChampion === 'string') setCopaChampion(selectedState.copaChampion)
@@ -586,15 +591,15 @@ export function LeagueDashboard() {
       const state = payload.state as { coachTeams?: CoachTeams; activeTournament?: string; players?: Player[]; matches?: Match[]; playerStats?: Record<string, PlayerStat[]>; teamGroups?: Record<string, TournamentGroup>; tournamentStates?: Record<string, { players?: Player[]; matches?: Match[]; playerStats?: Record<string, PlayerStat[]>; teamGroups?: Record<string, TournamentGroup>; copaBracket?: CopaBracket; copaVisualBracket?: CopaVisualBracket; copaChampion?: string }>; copaBracket?: CopaBracket; copaVisualBracket?: CopaVisualBracket; copaChampion?: string }
       const remoteTournament = activeTournamentRef.current
       const selectedState: TournamentStateSnapshot = remoteTournament === 'General' || remoteTournament === 'UEFA Champions League' ? { players: [], matches: [] } : (getTournamentSavedState(state.tournamentStates, remoteTournament, activeSeasonRef.current) ?? (remoteTournament === 'Champions League' ? tournamentData['Champions League'] : ((SEASON_TOURNAMENTS.has(remoteTournament) || EMPTY_TOURNAMENTS.has(remoteTournament)) ? { players: [], matches: [] } : state)))
-      const remotePlayers = Array.isArray(selectedState.players) ? selectedState.players : []
+      const remotePlayers = Array.isArray(selectedState.players) ? selectedState.players.map(normalizeTeam) : []
       const remotePlayerIds = new Set(remotePlayers.map((player) => player.id))
       const remoteMatches = Array.isArray(selectedState.matches) ? selectedState.matches.filter((match) => match.status !== 'upcoming' || (remotePlayerIds.has(match.home) && remotePlayerIds.has(match.away))) : []
       if (Array.isArray(selectedState.players)) setPlayers(remotePlayers)
       if (Array.isArray(selectedState.matches)) setMatches(remoteMatches)
       if (selectedState.playerStats && typeof selectedState.playerStats === 'object') setPlayerStats(selectedState.playerStats)
       setTeamGroups({ ...getDefaultTeamGroups(remoteTournament, remotePlayers), ...selectedState.teamGroups })
-      if (state.tournamentStates && typeof state.tournamentStates === 'object') setTournamentStates(state.tournamentStates as Parameters<typeof setTournamentStates>[0])
-      setCoachTeams(state.coachTeams && typeof state.coachTeams === 'object' && !Array.isArray(state.coachTeams) ? state.coachTeams : {})
+      if (state.tournamentStates && typeof state.tournamentStates === 'object') setTournamentStates(normalizeTournamentStates(state.tournamentStates as typeof tournamentStates))
+      setCoachTeams(state.coachTeams && typeof state.coachTeams === 'object' && !Array.isArray(state.coachTeams) ? normalizeCoachTeams(state.coachTeams) : {})
       if (selectedState.copaBracket && typeof selectedState.copaBracket === 'object') setCopaBracket(selectedState.copaBracket)
       if (selectedState.copaVisualBracket && typeof selectedState.copaVisualBracket === 'object') setCopaVisualBracket(selectedState.copaVisualBracket)
       if (typeof selectedState.copaChampion === 'string') setCopaChampion(selectedState.copaChampion)
@@ -688,7 +693,7 @@ export function LeagueDashboard() {
   function addPlayer(event: React.FormEvent) {
   event.preventDefault()
     if (!canEdit) return
-    const name = playerName.trim()
+    const name = normalizeTeamDisplayName(playerName.trim())
     const id = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')
     if (!name || !id || players.some((player) => player.id === id)) return
     markLocalChange()
@@ -700,7 +705,7 @@ export function LeagueDashboard() {
   function addTeam(event: React.FormEvent) {
   event.preventDefault()
     if (!canEdit) return
-    const name = newTeamName.trim()
+    const name = normalizeTeamDisplayName(newTeamName.trim())
     const id = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')
     if (!name || !id || players.some((player) => player.id === id)) return
     const newTeam = { id, name, initials: name.slice(0, 2).toUpperCase(), color: 'bg-teal-500' }
