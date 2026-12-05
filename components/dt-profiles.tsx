@@ -5,6 +5,7 @@ import { normalizeTeamDisplayName } from '@/lib/team-name'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { CirclePlus, History, LayoutDashboard, Shield, Trash2, Trophy } from 'lucide-react'
 import { CoachTrophyCabinet } from './coach-trophy-cabinet'
+import { CoachPerformanceChart, type CoachMatch } from './coach-performance-chart'
 import { getCompletedLeagueChampion, getCompletedLeagueRelegation } from '@/lib/league-standings'
 
 const coaches = ['Wachimingo', 'Gaby_Gy', 'Sektor', 'Tapaia', 'VyteKing', 'Arieton', 'Angelios', 'Bot (NORMAL)', 'Bot (DIFICIL)']
@@ -12,7 +13,8 @@ const coaches = ['Wachimingo', 'Gaby_Gy', 'Sektor', 'Tapaia', 'VyteKing', 'Ariet
 type PlayerStat = { id: string; name: string; goals: number; assists: number; penalties: number; yellowCards: number; redCards: number; injuries: number }
 type CoachTeam = { id: string; name: string; season: string; players: PlayerStat[] }
 export type CoachTeams = Record<string, CoachTeam[]>
-type TournamentSnapshot = { players?: { id: string; name: string }[]; matches?: { home: string; away: string; homeGoals: number; awayGoals: number; status?: 'played' | 'upcoming' }[]; playerStats?: Record<string, PlayerStat[]>; copaChampion?: string }
+type BracketMatch = { home: string; away: string; homeGoals: string; awayGoals: string; secondLegHomeGoals?: string; secondLegAwayGoals?: string }
+type TournamentSnapshot = { players?: { id: string; name: string }[]; matches?: { home: string; away: string; homeGoals: number; awayGoals: number; status?: 'played' | 'upcoming' }[]; playerStats?: Record<string, PlayerStat[]>; copaChampion?: string; copaVisualBracket?: { round16: BracketMatch[]; quarterfinals: BracketMatch[]; semifinals: BracketMatch[]; final: BracketMatch } }
 
 const leagueTournaments = new Set(['Premier League', 'La Liga', 'Serie A', 'Brasileirao', 'Liga Profesional Argentina', 'Liga Sudamericana'])
 
@@ -70,6 +72,32 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
     if (!relegated) return []
     const coachTeam = teams.find((team) => normalizeTeamName(team.name) === normalizeTeamName(relegated.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(coach, team.name, team.season, tournament))
     return coachTeam ? [{ tournament, season: shortSeasonValue(tournamentSeason) || tournamentSeason, team: relegated.name }] : []
+  })
+  const coachMatches: CoachMatch[] = Object.entries(tournamentStates).flatMap(([key, state]) => {
+    const [tournament, tournamentSeason] = key.split('::')
+    if (!tournamentSeason) return []
+    const teamIds = new Set((state.players ?? []).filter((player) => teams.some((team) => normalizeTeamName(team.name) === normalizeTeamName(player.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(coach, team.name, team.season, tournament))).map((player) => player.id))
+    const results: CoachMatch[] = []
+    const recordMatch = (home: string, away: string, homeGoals: number, awayGoals: number) => {
+      if (!home || !away || home === away || !Number.isFinite(homeGoals) || !Number.isFinite(awayGoals)) return
+      if (teamIds.has(home)) results.push({ goalsFor: homeGoals, goalsAgainst: awayGoals })
+      if (teamIds.has(away)) results.push({ goalsFor: awayGoals, goalsAgainst: homeGoals })
+    }
+    for (const match of state.matches ?? []) {
+      if (match.status === 'played') recordMatch(match.home, match.away, match.homeGoals, match.awayGoals)
+    }
+    const bracket = state.copaVisualBracket
+    if (bracket) {
+      for (const round of ['round16', 'quarterfinals', 'semifinals', 'final'] as const) {
+        const roundMatches = bracket[round]
+        for (const match of Array.isArray(roundMatches) ? roundMatches : [roundMatches]) {
+          if (!match) continue
+          if (match.homeGoals !== '' && match.awayGoals !== '' && match.homeGoals != null && match.awayGoals != null) recordMatch(match.home, match.away, Number(match.homeGoals), Number(match.awayGoals))
+          if (round !== 'final' && ['Champions League', 'Europa League', 'UEFA Champions League', 'Libertadores', 'Sudamericana'].includes(tournament) && match.secondLegHomeGoals != null && match.secondLegHomeGoals !== '' && match.secondLegAwayGoals != null && match.secondLegAwayGoals !== '') recordMatch(match.away, match.home, Number(match.secondLegHomeGoals), Number(match.secondLegAwayGoals))
+        }
+      }
+    }
+    return results
   })
   const availableTeamNames = Array.from(new Set(Object.entries(tournamentStates).flatMap(([key, state]) => {
     const tournamentSeason = key.split('::')[1]
@@ -143,6 +171,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
             {relegations.length > 0 && <section aria-label="Descensos registrados" className="flex flex-col gap-2 text-red-300"><h2 className="text-base font-bold">DESCENSOS REGISTRADOS:</h2><ul className="flex flex-wrap gap-2">{relegations.map((relegation) => <li key={`${relegation.tournament}::${relegation.season}::${relegation.team}`} className="flex items-center gap-2 rounded-lg border border-red-400/60 bg-red-950 px-3 py-2 text-sm font-semibold text-red-100">{teamBadge(relegation.team)}<span>{relegation.team} · {relegation.season} <span className="font-normal">({tournamentDisplayName(relegation.tournament)})</span></span></li>)}</ul></section>}
           </div>
         </div>
+        <CoachPerformanceChart matches={coachMatches} />
         {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}
         </div>
       ) : (
