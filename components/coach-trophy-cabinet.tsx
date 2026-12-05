@@ -33,14 +33,13 @@ export function CoachTrophyCabinet({ trophies }: { trophies: CoachTrophy[] }) {
         {trophies.length > 0 && (
           <ul aria-label="Trofeos ganados" tabIndex={0} className="absolute inset-x-[4%] top-[35%] bottom-[34%] flex items-end gap-2 overflow-x-auto pb-1 sm:gap-4">
             {trophies.map((trophy) => (
-              <li key={`${trophy.tournament}::${trophy.season}::${trophy.team}`} className="flex w-28 shrink-0 flex-col items-center gap-1 rounded-lg bg-[color:var(--pt-deep)]/90 p-2 text-center sm:w-36 sm:p-3">
+              <li key={`${trophy.tournament}::${trophy.season}::${trophy.team}`} className="flex w-20 shrink-0 items-end justify-center sm:w-28">
                 {trophyImages[trophy.tournament] ? (
-                  <img src={trophyImages[trophy.tournament]} alt="" className="h-14 w-20 object-contain sm:h-20 sm:w-24" />
+                  <img src={trophyImages[trophy.tournament]} alt="" className="h-14 w-20 object-contain object-bottom sm:h-24 sm:w-28" />
                 ) : (
                   <Trophy aria-hidden="true" className="size-8 text-amber-300 sm:size-14" strokeWidth={1.5} />
                 )}
-                <p className="text-sm font-bold leading-tight text-white">{trophy.tournament}</p>
-                <p className="text-sm leading-tight text-emerald-100">{trophy.team} · {trophy.season}</p>
+                <span className="sr-only">{trophy.tournament}, {trophy.team}, {trophy.season}</span>
               </li>
             ))}
           </ul>
