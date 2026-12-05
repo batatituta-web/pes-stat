@@ -23,6 +23,11 @@ const trophyImages: Record<string, string> = {
   'Coppa Italia': '/images/trophy-coppa-italia.png',
   'Supercoppa Italiana': '/images/trophy-supercoppa-italiana.png',
   Brasileirao: '/images/trophy-brasileirao.png',
+  'Copa do Brasil': '/images/trophy-copa-do-brasil.png',
+  'Supercopa Rei': '/images/trophy-supercopa-rei.png',
+  'Liga Profesional Argentina': '/images/trophy-liga-argentina.png',
+  'Copa Argentina': '/images/trophy-copa-argentina.png',
+  'Supercopa Argentina': '/images/trophy-supercopa-argentina.png',
 }
 
 export function CoachTrophyCabinet({ trophies }: { trophies: CoachTrophy[] }) {
