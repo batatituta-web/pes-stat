@@ -111,7 +111,10 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
       const homeName = players.find((player) => player.id === home)?.name
       const awayName = players.find((player) => player.id === away)?.name
       if (!homeName || !awayName) return
-      results.push({ home: homeName, away: awayName, homeGoals, awayGoals, coachedHome: teamIds.has(home), date: date ?? '', round, tournament: tournamentDisplayName(tournament), season: shortSeasonValue(tournamentSeason) || tournamentSeason })
+      const coachedHome = teamIds.has(home)
+      const rivalName = coachedHome ? awayName : homeName
+      const rivalCoaches = coaches.filter((otherCoach) => otherCoach !== coach && (coachTeams[otherCoach] ?? []).some((team) => normalizeTeamName(team.name) === normalizeTeamName(rivalName) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(otherCoach, team.name, team.season, tournament)))
+      results.push({ home: homeName, away: awayName, homeGoals, awayGoals, coachedHome, rivalCoaches, date: date ?? '', round, tournament: tournamentDisplayName(tournament), season: shortSeasonValue(tournamentSeason) || tournamentSeason })
     }
     for (const match of state.matches ?? []) {
       if (match.status !== 'upcoming') recordMatch(match.home, match.away, match.homeGoals, match.awayGoals, match.date, match.round ?? '')
@@ -203,7 +206,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
             {relegations.length > 0 && <section aria-label="Descensos registrados" className="flex flex-col gap-2 text-red-300"><h2 className="text-base font-bold">DESCENSOS REGISTRADOS:</h2><ul className="flex flex-wrap gap-2">{relegations.map((relegation) => <li key={`${relegation.tournament}::${relegation.season}::${relegation.team}`} className="flex items-center gap-2 rounded-lg border border-red-400/60 bg-red-950 px-3 py-2 text-sm font-semibold text-red-100">{teamBadge(relegation.team)}<span>{relegation.team} · {relegation.season} <span className="font-normal">({tournamentDisplayName(relegation.tournament)})</span></span></li>)}</ul></section>}
           </div>
         </div>
-        {activeSection === 'Historial' && <CoachMatchHistory matches={historyMatches} teamBadge={teamBadge} />}
+        {activeSection === 'Historial' && <CoachMatchHistory key={coach} matches={historyMatches} opponents={coaches.filter((name) => name !== coach)} teamBadge={teamBadge} />}
         {activeSection === 'Estadísticas' && <CoachPerformanceChart matches={coachMatches} />}
         {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}
         </div>
