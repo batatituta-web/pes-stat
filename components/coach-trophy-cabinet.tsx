@@ -87,13 +87,17 @@ function TrophyDetails({ trophy, column, columns, teamBadge, tournamentDisplayNa
           event.currentTarget.blur()
         }
       }}
-      className="group relative block cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="group relative block cursor-pointer rounded-sm focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[open=true]:z-10"
     >
-      {image ? (
-        <TrophyImage trophy={image} />
-      ) : (
-        <Trophy aria-hidden="true" className="text-amber-300" style={{ width: 'calc(var(--champions-height) * 0.56)', height: 'calc(var(--champions-height) * 0.56)' }} strokeWidth={1.5} />
-      )}
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/2 h-[135%] w-28 -translate-x-1/2 bg-[linear-gradient(to_top,rgba(255,255,255,0.55),rgba(255,255,255,0.12)_55%,transparent)] opacity-0 transition-opacity duration-300 [clip-path:polygon(44%_100%,56%_100%,100%_0,0_0)] group-focus-visible:opacity-100 group-data-[open=true]:opacity-100 motion-reduce:transition-none" />
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-2 left-1/2 h-5 w-20 -translate-x-1/2 bg-[radial-gradient(ellipse,rgba(255,255,255,0.8),transparent_70%)] opacity-0 transition-opacity duration-300 group-focus-visible:opacity-100 group-data-[open=true]:opacity-100 motion-reduce:transition-none" />
+      <span className="relative block grayscale brightness-50 transition-[filter] duration-300 group-focus-visible:grayscale-0 group-focus-visible:brightness-110 group-data-[open=true]:grayscale-0 group-data-[open=true]:brightness-110 motion-reduce:transition-none">
+        {image ? (
+          <TrophyImage trophy={image} />
+        ) : (
+          <Trophy aria-hidden="true" className="text-amber-300" style={{ width: 'calc(var(--champions-height) * 0.56)', height: 'calc(var(--champions-height) * 0.56)' }} strokeWidth={1.5} />
+        )}
+      </span>
       <span aria-hidden="true" className={`invisible absolute bottom-full z-10 w-max max-w-48 rounded-md border border-border bg-popover px-3 py-2 text-left text-sm leading-5 text-popover-foreground shadow-lg group-focus-visible:visible group-data-[open=true]:visible ${tooltipPosition}`}>
         <span className="block font-semibold">{tournamentDisplayName(trophy.tournament)}</span>
         <span className="flex items-center gap-2">
