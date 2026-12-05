@@ -98,7 +98,7 @@ function TrophyDetails({ trophy, column, columns, teamBadge, tournamentDisplayNa
           <Trophy aria-hidden="true" className="text-amber-300" style={{ width: 'calc(var(--champions-height) * 0.56)', height: 'calc(var(--champions-height) * 0.56)' }} strokeWidth={1.5} />
         )}
       </span>
-      <span aria-hidden="true" className={`invisible absolute bottom-full z-10 w-max max-w-48 rounded-md border border-border bg-popover px-3 py-2 text-left text-sm leading-5 text-popover-foreground shadow-lg group-focus-visible:visible group-data-[open=true]:visible ${tooltipPosition}`}>
+      <span aria-hidden="true" className={`pointer-events-none invisible absolute top-full z-10 mt-2 w-max max-w-48 rounded-md border border-border bg-popover px-3 py-2 text-left text-sm leading-5 text-popover-foreground shadow-lg group-focus-visible:visible group-data-[open=true]:visible ${tooltipPosition}`}>
         <span className="block font-semibold">{tournamentDisplayName(trophy.tournament)}</span>
         <span className="flex items-center gap-2">
           <span className="shrink-0 [&>img]:mr-0">{teamBadge(trophy.team)}</span>
