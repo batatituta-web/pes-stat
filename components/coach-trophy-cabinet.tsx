@@ -1,3 +1,6 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
 import { Trophy } from 'lucide-react'
 
 export type CoachTrophy = { tournament: string; season: string; team: string }
@@ -56,18 +59,48 @@ function TrophyImage({ trophy }: { trophy: TrophyImage }) {
 }
 
 export function CoachTrophyCabinet({ trophies }: { trophies: CoachTrophy[] }) {
+  const cabinetRef = useRef<HTMLDivElement>(null)
+  const [cabinetWidth, setCabinetWidth] = useState(1000)
+
+  useEffect(() => {
+    const cabinet = cabinetRef.current
+    if (!cabinet) return
+
+    const observer = new ResizeObserver(([entry]) => setCabinetWidth(entry.contentRect.width))
+    observer.observe(cabinet)
+    return () => observer.disconnect()
+  }, [])
+
+  const slotWidth = cabinetWidth < 640 ? 88 : 128
+  const capacity = Math.max(1, Math.floor(cabinetWidth * 0.92 / slotWidth))
+  const shelfCount = Math.min(3, Math.max(1, Math.ceil(trophies.length / capacity)))
+  const columns = Math.max(1, Math.ceil(trophies.length / shelfCount))
+  const widestTrophy = Math.max(1, ...trophies.map(({ tournament }) => {
+    const image = trophyImages[tournament]
+    return image ? (image.heightCm / 73.5) * (image.bounds[2] / image.bounds[3]) : 1
+  }))
+  const fitWidth = `calc(92cqw / ${columns} * 0.8 / ${widestTrophy})`
+
   return (
     <section aria-label="Vitrina de trofeos" className="flex justify-center">
-      <div className="@container relative aspect-[479/588] w-full sm:aspect-[3/2] xl:aspect-[2/1]">
+      <div ref={cabinetRef} className="@container relative aspect-[479/588] w-full sm:aspect-[3/2] xl:aspect-[2/1]">
         <div aria-hidden="true" className="absolute inset-0 bg-[url('/images/vitrina-metal.png')] bg-no-repeat" style={{ backgroundSize: '287.3% 130.6%', backgroundPosition: 'center 58.3%' }} />
         {trophies.length > 0 && (
-          <ul aria-label="Trofeos ganados" tabIndex={0} className="absolute inset-x-[4%] top-[35%] bottom-[34%] flex items-end gap-2 overflow-x-auto pb-1 [--champions-height:min(3.5rem,calc(25cqw-3px))] sm:gap-4 sm:[--champions-height:min(6.25rem,calc(14cqw-3px))] xl:[--champions-height:min(6.25rem,calc(10cqw-3px))]">
-            {trophies.map((trophy) => (
-              <li key={`${trophy.tournament}::${trophy.season}::${trophy.team}`} className="flex w-20 shrink-0 items-end justify-center sm:w-28">
+          <ul
+            aria-label="Trofeos ganados"
+            className="absolute inset-x-[4%] top-[4%] bottom-[3%] grid grid-rows-3 items-end [--champions-height:min(3.5rem,calc(25cqw-3px),var(--fit-width))] sm:[--champions-height:min(6.25rem,calc(14cqw-3px),var(--fit-width))] xl:[--champions-height:min(6.25rem,calc(10cqw-3px),var(--fit-width))]"
+            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 8rem))`, '--fit-width': fitWidth } as React.CSSProperties}
+          >
+            {trophies.map((trophy, index) => (
+              <li
+                key={`${trophy.tournament}::${trophy.season}::${trophy.team}`}
+                className="flex min-w-0 items-end justify-center pb-1"
+                style={{ gridRow: shelfCount === 1 ? 2 : Math.floor(index / columns) + 1, gridColumn: index % columns + 1 }}
+              >
                 {trophyImages[trophy.tournament] ? (
                   <TrophyImage trophy={trophyImages[trophy.tournament]} />
                 ) : (
-                  <Trophy aria-hidden="true" className="size-8 text-amber-300 sm:size-14" strokeWidth={1.5} />
+                  <Trophy aria-hidden="true" className="text-amber-300" style={{ width: 'calc(var(--champions-height) * 0.56)', height: 'calc(var(--champions-height) * 0.56)' }} strokeWidth={1.5} />
                 )}
                 <span className="sr-only">{trophy.tournament}, {trophy.team}, {trophy.season}</span>
               </li>
