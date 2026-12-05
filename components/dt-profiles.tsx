@@ -3,13 +3,16 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { CirclePlus, History, LayoutDashboard, Shield, Trash2, Trophy } from 'lucide-react'
 import { CoachTrophyCabinet } from './coach-trophy-cabinet'
+import { getCompletedLeagueChampion } from '@/lib/league-standings'
 
 const coaches = ['Wachimingo', 'Gaby_Gy', 'Sektor', 'Tapaia', 'VyteKing', 'Arieton', 'Angelios', 'Bot (NORMAL)', 'Bot (DIFICIL)']
 
 type PlayerStat = { id: string; name: string; goals: number; assists: number; penalties: number; yellowCards: number; redCards: number; injuries: number }
 type CoachTeam = { id: string; name: string; season: string; players: PlayerStat[] }
 export type CoachTeams = Record<string, CoachTeam[]>
-type TournamentSnapshot = { players?: { id: string; name: string }[]; playerStats?: Record<string, PlayerStat[]>; copaChampion?: string }
+type TournamentSnapshot = { players?: { id: string; name: string }[]; matches?: { home: string; away: string; homeGoals: number; awayGoals: number; status?: 'played' | 'upcoming' }[]; playerStats?: Record<string, PlayerStat[]>; copaChampion?: string }
+
+const leagueTournaments = new Set(['Premier League', 'La Liga', 'Serie A', 'Brasileirao', 'Liga Profesional Argentina', 'Liga Sudamericana'])
 
 function normalizeTeamName(name: string) {
   return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -40,8 +43,10 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
   const summaryTeams = teams.filter((team, index) => teams.findIndex((item) => normalizeTeamName(item.name) === normalizeTeamName(team.name)) === index)
   const trophies = Object.entries(tournamentStates).flatMap(([key, state]) => {
     const [tournament, tournamentSeason] = key.split('::')
-    if (!tournamentSeason || !state.copaChampion) return []
-    const champion = state.players?.find((player) => player.id === state.copaChampion)
+    if (!tournamentSeason) return []
+    const champion = leagueTournaments.has(tournament)
+      ? getCompletedLeagueChampion(state.players ?? [], state.matches ?? [])
+      : state.players?.find((player) => player.id === state.copaChampion)
     if (!champion) return []
     const coachTeam = teams.find((team) => normalizeTeamName(team.name) === normalizeTeamName(champion.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason))
     return coachTeam ? [{ tournament, season: shortSeasonValue(tournamentSeason) || tournamentSeason, team: champion.name }] : []
