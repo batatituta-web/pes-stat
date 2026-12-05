@@ -58,6 +58,50 @@ function TrophyImage({ trophy }: { trophy: TrophyImage }) {
   )
 }
 
+function TrophyDetails({ trophy, column, columns }: { trophy: CoachTrophy; column: number; columns: number }) {
+  const [touchOpen, setTouchOpen] = useState(false)
+  const [hoverOpen, setHoverOpen] = useState(false)
+  const pointerType = useRef('')
+  const image = trophyImages[trophy.tournament]
+  const tooltipPosition = column === 0 ? 'left-0' : column === columns - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2'
+
+  return (
+    <button
+      type="button"
+      aria-label={`${trophy.tournament}, ${trophy.team}, ${trophy.season}`}
+      data-open={touchOpen || hoverOpen}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse' || event.pointerType === 'pen') setHoverOpen(true)
+      }}
+      onPointerLeave={() => setHoverOpen(false)}
+      onPointerDown={(event) => { pointerType.current = event.pointerType }}
+      onClick={() => {
+        if (pointerType.current === 'touch') setTouchOpen((open) => !open)
+        pointerType.current = ''
+      }}
+      onBlur={() => setTouchOpen(false)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          setHoverOpen(false)
+          setTouchOpen(false)
+          event.currentTarget.blur()
+        }
+      }}
+      className="group relative block cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      {image ? (
+        <TrophyImage trophy={image} />
+      ) : (
+        <Trophy aria-hidden="true" className="text-amber-300" style={{ width: 'calc(var(--champions-height) * 0.56)', height: 'calc(var(--champions-height) * 0.56)' }} strokeWidth={1.5} />
+      )}
+      <span aria-hidden="true" className={`invisible absolute bottom-full z-10 w-max max-w-48 rounded-md border border-border bg-popover px-3 py-2 text-left text-sm leading-5 text-popover-foreground shadow-lg group-focus-visible:visible group-data-[open=true]:visible ${tooltipPosition}`}>
+        <span className="block font-semibold">{trophy.tournament}</span>
+        <span className="block">{trophy.team} · {trophy.season}</span>
+      </span>
+    </button>
+  )
+}
+
 export function CoachTrophyCabinet({ trophies }: { trophies: CoachTrophy[] }) {
   const cabinetRef = useRef<HTMLDivElement>(null)
   const [cabinetWidth, setCabinetWidth] = useState(1000)
@@ -97,12 +141,7 @@ export function CoachTrophyCabinet({ trophies }: { trophies: CoachTrophy[] }) {
                 className="flex min-w-0 items-end justify-center pb-1"
                 style={{ gridRow: shelfCount === 1 ? 2 : Math.floor(index / columns) + 1, gridColumn: index % columns + 1 }}
               >
-                {trophyImages[trophy.tournament] ? (
-                  <TrophyImage trophy={trophyImages[trophy.tournament]} />
-                ) : (
-                  <Trophy aria-hidden="true" className="text-amber-300" style={{ width: 'calc(var(--champions-height) * 0.56)', height: 'calc(var(--champions-height) * 0.56)' }} strokeWidth={1.5} />
-                )}
-                <span className="sr-only">{trophy.tournament}, {trophy.team}, {trophy.season}</span>
+                <TrophyDetails trophy={trophy} column={index % columns} columns={columns} />
               </li>
             ))}
           </ul>
