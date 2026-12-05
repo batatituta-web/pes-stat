@@ -25,6 +25,16 @@ function shortSeasonValue(season: string) {
   return parts.length === 2 ? parts.map((part) => part.trim().slice(-2)).join('/') : ''
 }
 
+function isTournamentAssignedToCoach(coach: string, teamName: string, season: string, tournament: string) {
+  const team = normalizeTeamName(teamName)
+  if (shortSeasonValue(season) !== '24/25' || !['platense', 'flamengo'].includes(team)) return true
+  if (coach === 'Bot (NORMAL)') return tournament === 'Libertadores'
+  if (coach === 'Gaby_Gy') return team === 'platense'
+    ? ['Liga Profesional Argentina', 'Copa Argentina'].includes(tournament)
+    : ['Brasileirao', 'Copa do Brasil'].includes(tournament)
+  return true
+}
+
 const fields: { key: keyof Omit<PlayerStat, 'id' | 'name'>; label: string }[] = [
   { key: 'goals', label: 'Goles' }, { key: 'penalties', label: 'Penales' }, { key: 'assists', label: 'Asist.' },
   { key: 'yellowCards', label: 'Amarillas' }, { key: 'redCards', label: 'Rojas' }, { key: 'injuries', label: 'Lesiones' },
@@ -50,7 +60,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
       ? getCompletedLeagueChampion(state.players ?? [], state.matches ?? [])
       : state.players?.find((player) => player.id === state.copaChampion)
     if (!champion) return []
-    const coachTeam = teams.find((team) => normalizeTeamName(team.name) === normalizeTeamName(champion.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason))
+    const coachTeam = teams.find((team) => normalizeTeamName(team.name) === normalizeTeamName(champion.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(coach, team.name, team.season, tournament))
     return coachTeam ? [{ tournament, season: shortSeasonValue(tournamentSeason) || tournamentSeason, team: champion.name }] : []
   })
   const availableTeamNames = Array.from(new Set(Object.entries(tournamentStates).flatMap(([key, state]) => {
@@ -59,7 +69,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
   }))).sort((a, b) => a.localeCompare(b))
   const tournamentResults = selectedTeam ? Object.entries(tournamentStates).flatMap(([key, state]) => {
     const [tournament, tournamentSeason] = key.split('::')
-    if (!tournamentSeason || shortSeasonValue(tournamentSeason) !== shortSeasonValue(selectedTeam.season)) return []
+    if (!tournamentSeason || shortSeasonValue(tournamentSeason) !== shortSeasonValue(selectedTeam.season) || !isTournamentAssignedToCoach(coach, selectedTeam.name, selectedTeam.season, tournament)) return []
     const team = state.players?.find((player) => normalizeTeamName(player.name) === normalizeTeamName(selectedTeam.name))
     return team ? [{ tournament, players: state.playerStats?.[team.id] ?? [] }] : []
   }).sort((a, b) => a.tournament.localeCompare(b.tournament)) : []
