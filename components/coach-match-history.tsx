@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 export type HistoryMatch = {
   home: string
@@ -36,16 +36,21 @@ function parseDate(value: string, season: string) {
 }
 
 export function CoachMatchHistory({ matches, teamBadge }: { matches: HistoryMatch[]; teamBadge: (name: string) => ReactNode }) {
+  const [order, setOrder] = useState<'oldest' | 'newest'>('oldest')
   const sorted = matches.map((match, index) => ({ ...match, index, parsed: parseDate(match.date, match.season) })).sort((a, b) => {
     if (!a.parsed || !b.parsed) return Number(!a.parsed) - Number(!b.parsed) || a.index - b.index
-    return a.parsed.key - b.parsed.key || a.index - b.index
+    return (order === 'oldest' ? a.parsed.key - b.parsed.key : b.parsed.key - a.parsed.key) || a.index - b.index
   })
   const hasInferredDates = sorted.some((match) => match.parsed?.inferred)
 
   return <section aria-label="Historial de partidos" className="w-full max-w-4xl overflow-hidden rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)]">
     <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[color:var(--pt-accent)] px-5 py-4">
-      <div><h2 className="text-xl font-bold">Historial de partidos</h2><p className="mt-1 text-sm text-emerald-100">Del más antiguo al más reciente</p></div>
-      <p className="text-sm text-emerald-100">{matches.length} {matches.length === 1 ? 'partido jugado' : 'partidos jugados'}</p>
+      <div><h2 className="text-xl font-bold">Historial de partidos</h2><p className="mt-1 text-sm text-emerald-100">{matches.length} {matches.length === 1 ? 'partido jugado' : 'partidos jugados'}</p></div>
+      <div role="group" aria-label="Orden de los partidos" className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-emerald-100">Ordenar por:</span>
+        <button type="button" aria-pressed={order === 'newest'} onClick={() => setOrder('newest')} className={`rounded-md border border-[color:var(--pt-accent)] px-3 py-1.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 bg-[color:var(--pt-surface)] text-emerald-100 ${order === 'newest' ? 'ring-2 ring-inset ring-emerald-100' : ''}`}>Más reciente</button>
+        <button type="button" aria-pressed={order === 'oldest'} onClick={() => setOrder('oldest')} className={`rounded-md border border-[color:var(--pt-accent)] px-3 py-1.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 bg-[color:var(--pt-surface)] text-emerald-100 ${order === 'oldest' ? 'ring-2 ring-inset ring-emerald-100' : ''}`}>Más antiguo</button>
+      </div>
     </div>
     {matches.length === 0 ? <p className="px-5 py-6 text-sm text-emerald-100">Todavía no hay partidos jugados registrados para este DT.</p> : <>
       <div className="overflow-x-auto">
