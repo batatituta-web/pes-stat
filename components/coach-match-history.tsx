@@ -51,11 +51,10 @@ export function CoachMatchHistory({ matches, teamBadge }: { matches: HistoryMatc
       <div className="overflow-x-auto">
         <table className="w-full min-w-[680px] border-collapse text-left text-sm">
           <thead className="bg-[color:var(--pt-head)] text-emerald-100"><tr>
-            <th scope="col" className="px-4 py-3 font-semibold">Fecha</th>
+            <th scope="col" className="px-4 py-3 font-semibold">Fecha y competición</th>
             <th scope="col" className="px-4 py-3 font-semibold">Equipo del DT</th>
-            <th scope="col" className="px-4 py-3 font-semibold">Rival</th>
             <th scope="col" className="px-4 py-3 text-center font-semibold">Resultado</th>
-            <th scope="col" className="px-4 py-3 font-semibold">Competición</th>
+            <th scope="col" className="px-4 py-3 font-semibold">Rival</th>
           </tr></thead>
           <tbody>{sorted.map((match) => {
             const team = match.coachedHome ? match.home : match.away
@@ -65,11 +64,10 @@ export function CoachMatchHistory({ matches, teamBadge }: { matches: HistoryMatc
             const outcome = goalsFor > goalsAgainst ? 'Victoria' : goalsFor < goalsAgainst ? 'Derrota' : 'Empate'
             const resultClass = outcome === 'Victoria' ? 'bg-emerald-800 text-emerald-50' : outcome === 'Derrota' ? 'bg-red-900 text-red-50' : 'bg-amber-300 text-amber-950'
             return <tr key={match.index} className="border-t border-[color:var(--pt-accent)]/40 even:bg-[color:var(--pt-surface)]">
-              <td className="px-4 py-3 font-semibold">{match.date || 'Sin fecha precisa'}{match.parsed?.inferred && <span className="sr-only"> (año estimado por temporada)</span>}</td>
+              <td className="px-4 py-3"><span className="block font-semibold">{match.date || 'Sin fecha precisa'}{match.parsed?.inferred && <span className="sr-only"> (año estimado por temporada)</span>}</span><span className="text-emerald-100">{match.tournament} · {match.season}{match.round ? ` · ${match.round}` : ''}</span></td>
               <td className="px-4 py-3"><span className="flex items-center gap-2 font-semibold">{teamBadge(team)}{team}</span><span className="sr-only">{match.coachedHome ? 'Local' : 'Visitante'}</span></td>
-              <td className="px-4 py-3"><span className="flex items-center gap-2">{teamBadge(rival)}{rival}</span></td>
               <td className="px-4 py-3 text-center"><span className={`inline-flex min-w-20 items-center justify-center rounded-md px-3 py-1.5 font-bold tabular-nums ${resultClass}`} aria-label={`${outcome}, ${goalsFor} a ${goalsAgainst}`}>{goalsFor} - {goalsAgainst}</span></td>
-              <td className="px-4 py-3 text-emerald-100"><span className="block font-semibold">{match.tournament}</span><span>{match.season}{match.round ? ` · ${match.round}` : ''}</span></td>
+              <td className="px-4 py-3"><span className="flex items-center gap-2">{teamBadge(rival)}{rival}</span></td>
             </tr>
           })}</tbody>
         </table>
