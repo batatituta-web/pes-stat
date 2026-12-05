@@ -111,7 +111,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
       const homeName = players.find((player) => player.id === home)?.name
       const awayName = players.find((player) => player.id === away)?.name
       if (!homeName || !awayName) return
-      results.push({ home: homeName, away: awayName, homeGoals, awayGoals, date: date ?? '', round, tournament: tournamentDisplayName(tournament), season: shortSeasonValue(tournamentSeason) || tournamentSeason })
+      results.push({ home: homeName, away: awayName, homeGoals, awayGoals, coachedHome: teamIds.has(home), date: date ?? '', round, tournament: tournamentDisplayName(tournament), season: shortSeasonValue(tournamentSeason) || tournamentSeason })
     }
     for (const match of state.matches ?? []) {
       if (match.status !== 'upcoming') recordMatch(match.home, match.away, match.homeGoals, match.awayGoals, match.date, match.round ?? '')
