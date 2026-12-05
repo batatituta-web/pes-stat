@@ -40,6 +40,14 @@ export function CoachMatchHistory({ matches, opponents, teamBadge }: { matches: 
   const [order, setOrder] = useState<'oldest' | 'newest'>('oldest')
   const [opponent, setOpponent] = useState('')
   const filtered = opponent ? matches.filter((match) => match.rivalCoaches.includes(opponent)) : matches
+  const results = filtered.reduce((counts, match) => {
+    const goalsFor = match.coachedHome ? match.homeGoals : match.awayGoals
+    const goalsAgainst = match.coachedHome ? match.awayGoals : match.homeGoals
+    if (goalsFor > goalsAgainst) counts.wins++
+    else if (goalsFor === goalsAgainst) counts.draws++
+    else counts.losses++
+    return counts
+  }, { wins: 0, draws: 0, losses: 0 })
   const sorted = filtered.map((match, index) => ({ ...match, index, parsed: parseDate(match.date, match.season) })).sort((a, b) => {
     if (!a.parsed || !b.parsed) return Number(!a.parsed) - Number(!b.parsed) || a.index - b.index
     return (order === 'oldest' ? a.parsed.key - b.parsed.key : b.parsed.key - a.parsed.key) || a.index - b.index
@@ -48,7 +56,15 @@ export function CoachMatchHistory({ matches, opponents, teamBadge }: { matches: 
 
   return <section aria-label="Historial de partidos" className="w-full max-w-4xl overflow-hidden rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)]">
     <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[color:var(--pt-accent)] px-5 py-4">
-      <div><h2 className="text-xl font-bold">Historial de partidos</h2><p className="mt-1 text-sm text-emerald-100">{filtered.length} {filtered.length === 1 ? 'partido jugado' : 'partidos jugados'}</p></div>
+      <div>
+        <h2 className="text-xl font-bold">Historial de partidos</h2>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-emerald-100">{filtered.length} {filtered.length === 1 ? 'partido jugado' : 'partidos jugados'}</span>
+          <span className="rounded-md bg-emerald-800 px-2 py-1 font-semibold text-emerald-50" title="Victorias"><span aria-hidden="true">V</span><span className="sr-only">Victorias</span>: {results.wins}</span>
+          <span className="rounded-md bg-amber-300 px-2 py-1 font-semibold text-amber-950" title="Empates"><span aria-hidden="true">E</span><span className="sr-only">Empates</span>: {results.draws}</span>
+          <span className="rounded-md bg-red-900 px-2 py-1 font-semibold text-red-50" title="Partidos perdidos"><span aria-hidden="true">P</span><span className="sr-only">Partidos perdidos</span>: {results.losses}</span>
+        </div>
+      </div>
       <div role="group" aria-label="Orden de los partidos" className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-emerald-100">Ordenar por:</span>
         <button type="button" aria-pressed={order === 'newest'} onClick={() => setOrder('newest')} className={`rounded-md border border-[color:var(--pt-accent)] px-3 py-1.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 bg-[color:var(--pt-surface)] text-emerald-100 ${order === 'newest' ? 'ring-2 ring-inset ring-emerald-100' : ''}`}>Más reciente</button>
