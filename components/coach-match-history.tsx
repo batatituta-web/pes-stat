@@ -63,6 +63,7 @@ export function CoachMatchHistory({ matches, opponents, teamBadge }: { matches: 
           <span className="rounded-md bg-emerald-800 px-2 py-1 font-semibold text-emerald-50" title="Victorias"><span aria-hidden="true">V</span><span className="sr-only">Victorias</span>: {results.wins}</span>
           <span className="rounded-md bg-amber-300 px-2 py-1 font-semibold text-amber-950" title="Empates"><span aria-hidden="true">E</span><span className="sr-only">Empates</span>: {results.draws}</span>
           <span className="rounded-md bg-red-900 px-2 py-1 font-semibold text-red-50" title="Partidos perdidos"><span aria-hidden="true">P</span><span className="sr-only">Partidos perdidos</span>: {results.losses}</span>
+          <span className="rounded-md border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-2 py-1 font-semibold text-emerald-100">Winrate: {filtered.length ? `${(results.wins / filtered.length * 100).toFixed(1).replace('.', ',')}%` : '—'}</span>
         </div>
       </div>
       <div role="group" aria-label="Orden de los partidos" className="flex flex-wrap items-center gap-2">
