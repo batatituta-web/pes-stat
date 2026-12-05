@@ -1,0 +1,81 @@
+import type { ReactNode } from 'react'
+
+export type HistoryMatch = {
+  home: string
+  away: string
+  homeGoals: number
+  awayGoals: number
+  coachedHome: boolean
+  date: string
+  round: string
+  tournament: string
+  season: string
+}
+
+const months: Record<string, number> = {
+  ene: 1, enero: 1, feb: 2, febrero: 2, mar: 3, marzo: 3, abr: 4, abril: 4,
+  may: 5, mayo: 5, jun: 6, junio: 6, jul: 7, julio: 7, ago: 8, agosto: 8,
+  sep: 9, sept: 9, septiembre: 9, setiembre: 9, oct: 10, octubre: 10,
+  nov: 11, noviembre: 11, dic: 12, diciembre: 12,
+}
+
+function parseDate(value: string, season: string) {
+  const text = value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^(\d)o(?=\s)/, '$10')
+  const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[t\s|])/)
+  const numeric = text.match(/^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}))?(?:$|[,\s|])/)
+  const named = text.match(/^(\d{1,2})\s+(?:de\s+)?([a-z]+)\.?(?:\s+(?:de\s+)?(\d{4}))?/)
+  const explicitYear = Number(iso?.[1] || numeric?.[3] || named?.[3] || 0)
+  const seasonStart = season.match(/^(\d{2}|\d{4})\s*\//)?.[1]
+  const year = explicitYear || (seasonStart ? Number(seasonStart.length === 2 ? `20${seasonStart}` : seasonStart) : 0)
+  const month = iso ? Number(iso[2]) : numeric ? Number(numeric[2]) : months[named?.[2] ?? '']
+  const day = Number(iso?.[3] || numeric?.[1] || named?.[1] || 0)
+  if (!year || !month || month > 12 || !day || day > 31) return null
+  const check = new Date(Date.UTC(year, month - 1, day))
+  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null
+  return { key: year * 10000 + month * 100 + day, inferred: !explicitYear }
+}
+
+export function CoachMatchHistory({ matches, teamBadge }: { matches: HistoryMatch[]; teamBadge: (name: string) => ReactNode }) {
+  const sorted = matches.map((match, index) => ({ ...match, index, parsed: parseDate(match.date, match.season) })).sort((a, b) => {
+    if (!a.parsed || !b.parsed) return Number(!a.parsed) - Number(!b.parsed) || a.index - b.index
+    return a.parsed.key - b.parsed.key || a.index - b.index
+  })
+  const hasInferredDates = sorted.some((match) => match.parsed?.inferred)
+
+  return <section aria-label="Historial de partidos" className="overflow-hidden rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)]">
+    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[color:var(--pt-accent)] px-5 py-4">
+      <div><h2 className="text-xl font-bold">Historial de partidos</h2><p className="mt-1 text-sm text-emerald-100">Del más antiguo al más reciente</p></div>
+      <p className="text-sm text-emerald-100">{matches.length} {matches.length === 1 ? 'partido jugado' : 'partidos jugados'}</p>
+    </div>
+    {matches.length === 0 ? <p className="px-5 py-6 text-sm text-emerald-100">Todavía no hay partidos jugados registrados para este DT.</p> : <>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+          <thead className="bg-[color:var(--pt-head)] text-emerald-100"><tr>
+            <th scope="col" className="px-4 py-3 font-semibold">Fecha</th>
+            <th scope="col" className="px-4 py-3 font-semibold">Equipo del DT</th>
+            <th scope="col" className="px-4 py-3 font-semibold">Rival</th>
+            <th scope="col" className="px-4 py-3 text-center font-semibold">Resultado</th>
+            <th scope="col" className="px-4 py-3 font-semibold">Competición</th>
+          </tr></thead>
+          <tbody>{sorted.map((match) => {
+            const team = match.coachedHome ? match.home : match.away
+            const rival = match.coachedHome ? match.away : match.home
+            const goalsFor = match.coachedHome ? match.homeGoals : match.awayGoals
+            const goalsAgainst = match.coachedHome ? match.awayGoals : match.homeGoals
+            const outcome = goalsFor > goalsAgainst ? 'Victoria' : goalsFor < goalsAgainst ? 'Derrota' : 'Empate'
+            const resultClass = outcome === 'Victoria' ? 'bg-emerald-800 text-emerald-50' : outcome === 'Derrota' ? 'bg-red-900 text-red-50' : 'bg-amber-300 text-amber-950'
+            return <tr key={match.index} className="border-t border-[color:var(--pt-accent)]/40 even:bg-[color:var(--pt-surface)]">
+              <td className="px-4 py-3 font-semibold">{match.date || 'Sin fecha precisa'}{match.parsed?.inferred && <span className="sr-only"> (año estimado por temporada)</span>}</td>
+              <td className="px-4 py-3"><span className="flex items-center gap-2 font-semibold">{teamBadge(team)}{team}</span><span className="sr-only">{match.coachedHome ? 'Local' : 'Visitante'}</span></td>
+              <td className="px-4 py-3"><span className="flex items-center gap-2">{teamBadge(rival)}{rival}</span></td>
+              <td className="px-4 py-3 text-center"><span className={`inline-flex min-w-20 items-center justify-center rounded-md px-3 py-1.5 font-bold tabular-nums ${resultClass}`} aria-label={`${outcome}, ${goalsFor} a ${goalsAgainst}`}>{goalsFor} - {goalsAgainst}</span></td>
+              <td className="px-4 py-3 text-emerald-100"><span className="block font-semibold">{match.tournament}</span><span>{match.season}{match.round ? ` · ${match.round}` : ''}</span></td>
+            </tr>
+          })}</tbody>
+        </table>
+      </div>
+      {hasInferredDates && <p className="border-t border-[color:var(--pt-accent)]/40 px-5 py-3 text-sm text-emerald-100">Las fechas sin año se ordenan usando el año inicial de su temporada. Las fechas imprecisas aparecen al final.</p>}
+      {!hasInferredDates && sorted.some((match) => !match.parsed) && <p className="border-t border-[color:var(--pt-accent)]/40 px-5 py-3 text-sm text-emerald-100">Las fechas imprecisas aparecen al final.</p>}
+    </>}
+  </section>
+}
