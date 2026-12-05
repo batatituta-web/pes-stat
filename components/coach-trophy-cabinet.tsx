@@ -58,7 +58,7 @@ function TrophyImage({ trophy }: { trophy: TrophyImage }) {
   )
 }
 
-function TrophyDetails({ trophy, column, columns, teamBadge }: { trophy: CoachTrophy; column: number; columns: number; teamBadge: (name: string) => ReactNode }) {
+function TrophyDetails({ trophy, column, columns, teamBadge, tournamentDisplayName }: { trophy: CoachTrophy; column: number; columns: number; teamBadge: (name: string) => ReactNode; tournamentDisplayName: (tournament: string) => string }) {
   const [touchOpen, setTouchOpen] = useState(false)
   const [hoverOpen, setHoverOpen] = useState(false)
   const pointerType = useRef('')
@@ -68,7 +68,7 @@ function TrophyDetails({ trophy, column, columns, teamBadge }: { trophy: CoachTr
   return (
     <button
       type="button"
-      aria-label={`${trophy.tournament}, ${trophy.team}, ${trophy.season}`}
+      aria-label={`${tournamentDisplayName(trophy.tournament)}, ${trophy.team}, ${trophy.season}`}
       data-open={touchOpen || hoverOpen}
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse' || event.pointerType === 'pen') setHoverOpen(true)
@@ -95,7 +95,7 @@ function TrophyDetails({ trophy, column, columns, teamBadge }: { trophy: CoachTr
         <Trophy aria-hidden="true" className="text-amber-300" style={{ width: 'calc(var(--champions-height) * 0.56)', height: 'calc(var(--champions-height) * 0.56)' }} strokeWidth={1.5} />
       )}
       <span aria-hidden="true" className={`invisible absolute bottom-full z-10 w-max max-w-48 rounded-md border border-border bg-popover px-3 py-2 text-left text-sm leading-5 text-popover-foreground shadow-lg group-focus-visible:visible group-data-[open=true]:visible ${tooltipPosition}`}>
-        <span className="block font-semibold">{trophy.tournament}</span>
+        <span className="block font-semibold">{tournamentDisplayName(trophy.tournament)}</span>
         <span className="flex items-center gap-2">
           <span className="shrink-0 [&>img]:mr-0">{teamBadge(trophy.team)}</span>
           <span>{trophy.team} · {trophy.season}</span>
@@ -105,7 +105,7 @@ function TrophyDetails({ trophy, column, columns, teamBadge }: { trophy: CoachTr
   )
 }
 
-export function CoachTrophyCabinet({ trophies, teamBadge }: { trophies: CoachTrophy[]; teamBadge: (name: string) => ReactNode }) {
+export function CoachTrophyCabinet({ trophies, teamBadge, tournamentDisplayName }: { trophies: CoachTrophy[]; teamBadge: (name: string) => ReactNode; tournamentDisplayName: (tournament: string) => string }) {
   const cabinetRef = useRef<HTMLDivElement>(null)
   const [cabinetWidth, setCabinetWidth] = useState(1000)
 
@@ -144,7 +144,7 @@ export function CoachTrophyCabinet({ trophies, teamBadge }: { trophies: CoachTro
                 className="flex min-w-0 items-end justify-center pb-1"
                 style={{ gridRow: shelfCount === 1 ? 2 : Math.floor(index / columns) + 1, gridColumn: index % columns + 1 }}
               >
-                <TrophyDetails trophy={trophy} column={index % columns} columns={columns} teamBadge={teamBadge} />
+                <TrophyDetails trophy={trophy} column={index % columns} columns={columns} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />
               </li>
             ))}
           </ul>

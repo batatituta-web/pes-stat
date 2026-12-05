@@ -41,7 +41,7 @@ const fields: { key: keyof Omit<PlayerStat, 'id' | 'name'>; label: string }[] = 
 ]
 const inputClass = 'mt-1 block w-full rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-3 py-2.5 text-sm text-white placeholder:text-emerald-200'
 
-export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, teamBadge }: { coachTeams: CoachTeams; tournamentStates: Record<string, TournamentSnapshot>; canEdit: boolean; onChange: (teams: CoachTeams) => void; teamBadge: (name: string) => ReactNode }) {
+export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, teamBadge, tournamentDisplayName }: { coachTeams: CoachTeams; tournamentStates: Record<string, TournamentSnapshot>; canEdit: boolean; onChange: (teams: CoachTeams) => void; teamBadge: (name: string) => ReactNode; tournamentDisplayName: (tournament: string) => string }) {
   const [coach, setCoach] = useState(coaches[0])
   const [tab, setTab] = useState<'Resumen' | 'Equipos'>('Resumen')
   const [activeSection, setActiveSection] = useState<'Palmarés' | 'Historial'>('Palmarés')
@@ -133,7 +133,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
           {coach === 'Arieton' && <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-oLlnljAe4ddu13GsEgMAxKjtNH7Vyz.png" alt="Retrato de Arieton" className="aspect-square w-full max-w-64 rounded-xl object-cover" />}
           <div className="flex flex-col gap-3"><h2 className="text-xl font-bold">Equipos dirigidos:</h2>{summaryTeams.length ? <ul className="flex flex-wrap gap-2">{summaryTeams.map((team) => <li key={team.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-3 py-2 text-sm font-semibold">{teamBadge(team.name)}{team.name}<span className="sr-only">Temporadas:</span>{Array.from(new Set(teams.filter((item) => normalizeTeamName(item.name) === normalizeTeamName(team.name)).map((item) => shortSeasonValue(item.season) || item.season))).filter(Boolean).map((teamSeason) => <span key={teamSeason} className="rounded-md bg-[color:var(--pt-border)] px-2 py-1 text-xs text-white">{teamSeason}</span>)}</li>)}</ul> : <p className="text-sm text-emerald-100">Todavía no hay equipos agregados.</p>}</div>
         </div>
-        {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} teamBadge={teamBadge} />}
+        {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}
         </div>
       ) : (
         <div className="corner-style-surface mt-6 flex flex-col gap-5">
@@ -150,7 +150,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
               <div className="flex flex-col gap-4 p-4">
                 <h3 className="font-bold">Estadísticas por torneo</h3>
                 {tournamentResults.length ? tournamentResults.map((result) => <section key={result.tournament} className="overflow-x-auto rounded-xl border border-[color:var(--pt-accent)]">
-                  <h4 className="px-3 py-3 font-semibold">{result.tournament}</h4>
+                  <h4 className="px-3 py-3 font-semibold">{tournamentDisplayName(result.tournament)}</h4>
                   <table className="w-full text-left text-sm"><thead><tr><th className="px-3 py-2">Jugador</th>{fields.map((field) => <th key={field.key} className="px-3 py-2 text-center">{field.label}</th>)}</tr></thead><tbody>{result.players.map((player) => <tr key={player.id}><td className="min-w-40 px-3 py-2 font-semibold">{player.name}</td>{fields.map((field) => <td key={field.key} className="px-3 py-2 text-center">{player[field.key]}</td>)}</tr>)}</tbody></table>
                   {!result.players.length && <p className="px-3 pb-3 text-sm text-emerald-100">Todavía no hay jugadores cargados en este torneo.</p>}
                 </section>) : <p className="text-sm text-emerald-100">No se encontró este equipo en los torneos de la temporada. Comprobá que el nombre coincida con el del torneo.</p>}
