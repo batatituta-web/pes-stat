@@ -41,7 +41,7 @@ const trophyImages: Record<string, TrophyImage> = {
 
 function TrophyImage({ trophy }: { trophy: TrophyImage }) {
   const [left, top, width, height] = trophy.bounds
-  const visibleHeight = `calc(var(--trophy-max-height) * ${trophy.heightCm / 104})`
+  const visibleHeight = `calc(var(--champions-height) * ${trophy.heightCm / 73.5})`
 
   return (
     <span className="relative block shrink-0 overflow-hidden" style={{ height: visibleHeight, width: `calc(${visibleHeight} * ${width / height})` }}>
@@ -61,9 +61,9 @@ export function CoachTrophyCabinet({ trophies }: { trophies: CoachTrophy[] }) {
       <div className="relative aspect-[479/588] w-full sm:aspect-[3/2] xl:aspect-[2/1]">
         <div aria-hidden="true" className="absolute inset-0 bg-[url('/images/vitrina-metal.png')] bg-no-repeat" style={{ backgroundSize: '287.3% 130.6%', backgroundPosition: 'center 58.3%' }} />
         {trophies.length > 0 && (
-          <ul aria-label="Trofeos ganados" tabIndex={0} className="absolute inset-x-[4%] top-[35%] bottom-[34%] flex items-end gap-4 overflow-x-auto pb-1 [--trophy-max-height:3.5rem] sm:gap-6 sm:[--trophy-max-height:6rem]">
+          <ul aria-label="Trofeos ganados" tabIndex={0} className="absolute inset-x-[4%] top-[35%] bottom-[34%] flex items-end gap-2 overflow-x-auto pb-1 [--champions-height:3.3rem] sm:gap-4 sm:[--champions-height:5.66rem]">
             {trophies.map((trophy) => (
-              <li key={`${trophy.tournament}::${trophy.season}::${trophy.team}`} className="flex shrink-0 items-end justify-center">
+              <li key={`${trophy.tournament}::${trophy.season}::${trophy.team}`} className="flex w-20 shrink-0 items-end justify-center sm:w-28">
                 {trophyImages[trophy.tournament] ? (
                   <TrophyImage trophy={trophyImages[trophy.tournament]} />
                 ) : (
