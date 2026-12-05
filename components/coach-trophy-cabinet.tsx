@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Trophy } from 'lucide-react'
 
 export type CoachTrophy = { tournament: string; season: string; team: string }
@@ -58,7 +58,7 @@ function TrophyImage({ trophy }: { trophy: TrophyImage }) {
   )
 }
 
-function TrophyDetails({ trophy, column, columns }: { trophy: CoachTrophy; column: number; columns: number }) {
+function TrophyDetails({ trophy, column, columns, teamBadge }: { trophy: CoachTrophy; column: number; columns: number; teamBadge: (name: string) => ReactNode }) {
   const [touchOpen, setTouchOpen] = useState(false)
   const [hoverOpen, setHoverOpen] = useState(false)
   const pointerType = useRef('')
@@ -96,13 +96,16 @@ function TrophyDetails({ trophy, column, columns }: { trophy: CoachTrophy; colum
       )}
       <span aria-hidden="true" className={`invisible absolute bottom-full z-10 w-max max-w-48 rounded-md border border-border bg-popover px-3 py-2 text-left text-sm leading-5 text-popover-foreground shadow-lg group-focus-visible:visible group-data-[open=true]:visible ${tooltipPosition}`}>
         <span className="block font-semibold">{trophy.tournament}</span>
-        <span className="block">{trophy.team} · {trophy.season}</span>
+        <span className="flex items-center gap-2">
+          <span className="shrink-0 [&>img]:mr-0">{teamBadge(trophy.team)}</span>
+          <span>{trophy.team} · {trophy.season}</span>
+        </span>
       </span>
     </button>
   )
 }
 
-export function CoachTrophyCabinet({ trophies }: { trophies: CoachTrophy[] }) {
+export function CoachTrophyCabinet({ trophies, teamBadge }: { trophies: CoachTrophy[]; teamBadge: (name: string) => ReactNode }) {
   const cabinetRef = useRef<HTMLDivElement>(null)
   const [cabinetWidth, setCabinetWidth] = useState(1000)
 
@@ -141,7 +144,7 @@ export function CoachTrophyCabinet({ trophies }: { trophies: CoachTrophy[] }) {
                 className="flex min-w-0 items-end justify-center pb-1"
                 style={{ gridRow: shelfCount === 1 ? 2 : Math.floor(index / columns) + 1, gridColumn: index % columns + 1 }}
               >
-                <TrophyDetails trophy={trophy} column={index % columns} columns={columns} />
+                <TrophyDetails trophy={trophy} column={index % columns} columns={columns} teamBadge={teamBadge} />
               </li>
             ))}
           </ul>

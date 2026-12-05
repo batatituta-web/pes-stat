@@ -133,7 +133,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
           {coach === 'Arieton' && <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-oLlnljAe4ddu13GsEgMAxKjtNH7Vyz.png" alt="Retrato de Arieton" className="aspect-square w-full max-w-64 rounded-xl object-cover" />}
           <div className="flex flex-col gap-3"><h2 className="text-xl font-bold">Equipos dirigidos:</h2>{summaryTeams.length ? <ul className="flex flex-wrap gap-2">{summaryTeams.map((team) => <li key={team.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-3 py-2 text-sm font-semibold">{teamBadge(team.name)}{team.name}<span className="sr-only">Temporadas:</span>{Array.from(new Set(teams.filter((item) => normalizeTeamName(item.name) === normalizeTeamName(team.name)).map((item) => shortSeasonValue(item.season) || item.season))).filter(Boolean).map((teamSeason) => <span key={teamSeason} className="rounded-md bg-[color:var(--pt-border)] px-2 py-1 text-xs text-white">{teamSeason}</span>)}</li>)}</ul> : <p className="text-sm text-emerald-100">Todavía no hay equipos agregados.</p>}</div>
         </div>
-        {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} />}
+        {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} teamBadge={teamBadge} />}
         </div>
       ) : (
         <div className="corner-style-surface mt-6 flex flex-col gap-5">
