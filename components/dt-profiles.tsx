@@ -3,7 +3,7 @@
 import { normalizeTeamDisplayName } from '@/lib/team-name'
 
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { CirclePlus, History, LayoutDashboard, Shield, Trash2, Trophy } from 'lucide-react'
+import { ChartNoAxesCombined, CirclePlus, History, LayoutDashboard, Shield, Trash2, Trophy } from 'lucide-react'
 import { CoachTrophyCabinet } from './coach-trophy-cabinet'
 import { CoachPerformanceChart, type CoachMatch } from './coach-performance-chart'
 import { getCompletedLeagueChampion, getCompletedLeagueRelegation } from '@/lib/league-standings'
@@ -46,7 +46,7 @@ const inputClass = 'mt-1 block w-full rounded-lg border border-[color:var(--pt-a
 export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, teamBadge, tournamentDisplayName }: { coachTeams: CoachTeams; tournamentStates: Record<string, TournamentSnapshot>; canEdit: boolean; onChange: (teams: CoachTeams) => void; teamBadge: (name: string) => ReactNode; tournamentDisplayName: (tournament: string) => string }) {
   const [coach, setCoach] = useState(coaches[0])
   const [tab, setTab] = useState<'Resumen' | 'Equipos'>('Resumen')
-  const [activeSection, setActiveSection] = useState<'Palmarés' | 'Historial'>('Palmarés')
+  const [activeSection, setActiveSection] = useState<'Palmarés' | 'Historial' | 'Estadísticas'>('Palmarés')
   const [selectedTeamId, setSelectedTeamId] = useState('')
   const [teamName, setTeamName] = useState('')
   const [season, setSeason] = useState('')
@@ -157,8 +157,8 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
           <nav aria-label="Vistas del perfil" className="inline-flex rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] p-1">
             {([['Resumen', LayoutDashboard], ['Equipos', Shield]] as const).map(([name, Icon]) => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)} className={`flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-bold transition-colors ${tab === name ? 'bg-[color:var(--pt-border)] text-white' : 'text-emerald-100 hover:bg-[color:var(--pt-surface-hover)]'}`}><Icon className="size-4" aria-hidden="true" />{name}</button>)}
           </nav>
-          <nav aria-label="Secciones del perfil" className="inline-flex rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] p-1">
-            {([['Palmarés', Trophy], ['Historial', History]] as const).map(([name, Icon]) => <button key={name} type="button" aria-pressed={activeSection === name} onClick={() => { setActiveSection(name); setTab('Resumen') }} className={`flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-bold transition-colors ${activeSection === name && tab === 'Resumen' ? 'bg-[color:var(--pt-border)] text-white' : 'text-emerald-100 hover:bg-[color:var(--pt-surface-hover)]'}`}><Icon className="size-4" aria-hidden="true" />{name}</button>)}
+          <nav aria-label="Secciones del perfil" className="inline-flex max-w-full flex-wrap rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] p-1">
+            {([['Palmarés', Trophy], ['Historial', History], ['Estadísticas', ChartNoAxesCombined]] as const).map(([name, Icon]) => <button key={name} type="button" aria-pressed={activeSection === name && tab === 'Resumen'} onClick={() => { setActiveSection(name); setTab('Resumen') }} className={`flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-bold transition-colors ${activeSection === name && tab === 'Resumen' ? 'bg-[color:var(--pt-border)] text-white' : 'text-emerald-100 hover:bg-[color:var(--pt-surface-hover)]'}`}><Icon className="size-4" aria-hidden="true" />{name}</button>)}
           </nav>
         </div>
       </div>
@@ -171,7 +171,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
             {relegations.length > 0 && <section aria-label="Descensos registrados" className="flex flex-col gap-2 text-red-300"><h2 className="text-base font-bold">DESCENSOS REGISTRADOS:</h2><ul className="flex flex-wrap gap-2">{relegations.map((relegation) => <li key={`${relegation.tournament}::${relegation.season}::${relegation.team}`} className="flex items-center gap-2 rounded-lg border border-red-400/60 bg-red-950 px-3 py-2 text-sm font-semibold text-red-100">{teamBadge(relegation.team)}<span>{relegation.team} · {relegation.season} <span className="font-normal">({tournamentDisplayName(relegation.tournament)})</span></span></li>)}</ul></section>}
           </div>
         </div>
-        <CoachPerformanceChart matches={coachMatches} />
+        {activeSection === 'Estadísticas' && <CoachPerformanceChart matches={coachMatches} />}
         {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}
         </div>
       ) : (
