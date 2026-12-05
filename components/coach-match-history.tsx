@@ -42,19 +42,20 @@ export function CoachMatchHistory({ matches, teamBadge }: { matches: HistoryMatc
   })
   const hasInferredDates = sorted.some((match) => match.parsed?.inferred)
 
-  return <section aria-label="Historial de partidos" className="overflow-hidden rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)]">
+  return <section aria-label="Historial de partidos" className="w-full max-w-4xl overflow-hidden rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)]">
     <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[color:var(--pt-accent)] px-5 py-4">
       <div><h2 className="text-xl font-bold">Historial de partidos</h2><p className="mt-1 text-sm text-emerald-100">Del más antiguo al más reciente</p></div>
       <p className="text-sm text-emerald-100">{matches.length} {matches.length === 1 ? 'partido jugado' : 'partidos jugados'}</p>
     </div>
     {matches.length === 0 ? <p className="px-5 py-6 text-sm text-emerald-100">Todavía no hay partidos jugados registrados para este DT.</p> : <>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[680px] table-fixed border-collapse text-left text-sm">
+          <colgroup><col className="w-[32%]" /><col className="w-[26%]" /><col className="w-[16%]" /><col className="w-[26%]" /></colgroup>
           <thead className="bg-[color:var(--pt-head)] text-emerald-100"><tr>
-            <th scope="col" className="px-4 py-3 font-semibold">Fecha y competición</th>
-            <th scope="col" className="px-4 py-3 font-semibold">Equipo del DT</th>
-            <th scope="col" className="px-4 py-3 text-center font-semibold">Resultado</th>
-            <th scope="col" className="px-4 py-3 font-semibold">Rival</th>
+            <th scope="col" className="px-3 py-2 font-semibold">Fecha y competición</th>
+            <th scope="col" className="px-3 py-2 font-semibold">Equipo del DT</th>
+            <th scope="col" className="px-3 py-2 text-center font-semibold">Resultado</th>
+            <th scope="col" className="px-3 py-2 font-semibold">Rival</th>
           </tr></thead>
           <tbody>{sorted.map((match) => {
             const team = match.coachedHome ? match.home : match.away
@@ -64,10 +65,10 @@ export function CoachMatchHistory({ matches, teamBadge }: { matches: HistoryMatc
             const outcome = goalsFor > goalsAgainst ? 'Victoria' : goalsFor < goalsAgainst ? 'Derrota' : 'Empate'
             const resultClass = outcome === 'Victoria' ? 'bg-emerald-800 text-emerald-50' : outcome === 'Derrota' ? 'bg-red-900 text-red-50' : 'bg-amber-300 text-amber-950'
             return <tr key={match.index} className="border-t border-[color:var(--pt-accent)]/40 even:bg-[color:var(--pt-surface)]">
-              <td className="px-4 py-3"><span className="block font-semibold">{match.date || 'Sin fecha precisa'}{match.parsed?.inferred && <span className="sr-only"> (año estimado por temporada)</span>}</span><span className="text-emerald-100">{match.tournament} · {match.season}{match.round ? ` · ${match.round}` : ''}</span></td>
-              <td className="px-4 py-3"><span className="flex items-center gap-2 font-semibold">{teamBadge(team)}{team}</span><span className="sr-only">{match.coachedHome ? 'Local' : 'Visitante'}</span></td>
-              <td className="px-4 py-3 text-center"><span className={`inline-flex min-w-20 items-center justify-center rounded-md px-3 py-1.5 font-bold tabular-nums ${resultClass}`} aria-label={`${outcome}, ${goalsFor} a ${goalsAgainst}`}>{goalsFor} - {goalsAgainst}</span></td>
-              <td className="px-4 py-3"><span className="flex items-center gap-2">{teamBadge(rival)}{rival}</span></td>
+              <td className="px-3 py-2"><span className="block font-semibold">{match.date || 'Sin fecha precisa'}{match.parsed?.inferred && <span className="sr-only"> (año estimado por temporada)</span>}</span><span className="text-emerald-100">{match.tournament} · {match.season}{match.round ? ` · ${match.round}` : ''}</span></td>
+              <td className="px-3 py-2"><span className="flex items-center gap-2 font-semibold">{teamBadge(team)}{team}</span><span className="sr-only">{match.coachedHome ? 'Local' : 'Visitante'}</span></td>
+              <td className="px-3 py-2 text-center"><span className={`inline-flex min-w-20 items-center justify-center rounded-md px-3 py-1.5 font-bold tabular-nums ${resultClass}`} aria-label={`${outcome}, ${goalsFor} a ${goalsAgainst}`}>{goalsFor} - {goalsAgainst}</span></td>
+              <td className="px-3 py-2"><span className="flex items-center gap-2">{teamBadge(rival)}{rival}</span></td>
             </tr>
           })}</tbody>
         </table>
