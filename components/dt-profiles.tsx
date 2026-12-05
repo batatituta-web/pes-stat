@@ -5,7 +5,7 @@ import { normalizeTeamDisplayName } from '@/lib/team-name'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { CirclePlus, History, LayoutDashboard, Shield, Trash2, Trophy } from 'lucide-react'
 import { CoachTrophyCabinet } from './coach-trophy-cabinet'
-import { getCompletedLeagueChampion } from '@/lib/league-standings'
+import { getCompletedLeagueChampion, getCompletedLeagueRelegation } from '@/lib/league-standings'
 
 const coaches = ['Wachimingo', 'Gaby_Gy', 'Sektor', 'Tapaia', 'VyteKing', 'Arieton', 'Angelios', 'Bot (NORMAL)', 'Bot (DIFICIL)']
 
@@ -62,6 +62,14 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
     if (!champion) return []
     const coachTeam = teams.find((team) => normalizeTeamName(team.name) === normalizeTeamName(champion.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(coach, team.name, team.season, tournament))
     return coachTeam ? [{ tournament, season: shortSeasonValue(tournamentSeason) || tournamentSeason, team: champion.name }] : []
+  })
+  const relegations = Object.entries(tournamentStates).flatMap(([key, state]) => {
+    const [tournament, tournamentSeason] = key.split('::')
+    if (!tournamentSeason) return []
+    const relegated = getCompletedLeagueRelegation(tournament, tournamentSeason, state.players ?? [], state.matches ?? [])
+    if (!relegated) return []
+    const coachTeam = teams.find((team) => normalizeTeamName(team.name) === normalizeTeamName(relegated.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(coach, team.name, team.season, tournament))
+    return coachTeam ? [{ tournament, season: shortSeasonValue(tournamentSeason) || tournamentSeason, team: relegated.name }] : []
   })
   const availableTeamNames = Array.from(new Set(Object.entries(tournamentStates).flatMap(([key, state]) => {
     const tournamentSeason = key.split('::')[1]
@@ -131,7 +139,9 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
         <div className="flex flex-col items-start gap-6 sm:flex-row">
           {coach === 'Wachimingo' && <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-L5xTHrWz9XYncKG9K8t1GVGbMbtlDW.png" alt="Retrato de Wachimingo" className="aspect-square w-full max-w-64 rounded-xl object-cover" />}
           {coach === 'Arieton' && <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-oLlnljAe4ddu13GsEgMAxKjtNH7Vyz.png" alt="Retrato de Arieton" className="aspect-square w-full max-w-64 rounded-xl object-cover" />}
-          <div className="flex flex-col gap-3"><h2 className="text-xl font-bold">Equipos dirigidos:</h2>{summaryTeams.length ? <ul className="flex flex-wrap gap-2">{summaryTeams.map((team) => <li key={team.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-3 py-2 text-sm font-semibold">{teamBadge(team.name)}{team.name}<span className="sr-only">Temporadas:</span>{Array.from(new Set(teams.filter((item) => normalizeTeamName(item.name) === normalizeTeamName(team.name)).map((item) => shortSeasonValue(item.season) || item.season))).filter(Boolean).map((teamSeason) => <span key={teamSeason} className="rounded-md bg-[color:var(--pt-border)] px-2 py-1 text-xs text-white">{teamSeason}</span>)}</li>)}</ul> : <p className="text-sm text-emerald-100">Todavía no hay equipos agregados.</p>}</div>
+          <div className="flex flex-col gap-3"><h2 className="text-xl font-bold">Equipos dirigidos:</h2>{summaryTeams.length ? <ul className="flex flex-wrap gap-2">{summaryTeams.map((team) => <li key={team.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-3 py-2 text-sm font-semibold">{teamBadge(team.name)}{team.name}<span className="sr-only">Temporadas:</span>{Array.from(new Set(teams.filter((item) => normalizeTeamName(item.name) === normalizeTeamName(team.name)).map((item) => shortSeasonValue(item.season) || item.season))).filter(Boolean).map((teamSeason) => <span key={teamSeason} className="rounded-md bg-[color:var(--pt-border)] px-2 py-1 text-xs text-white">{teamSeason}</span>)}</li>)}</ul> : <p className="text-sm text-emerald-100">Todavía no hay equipos agregados.</p>}
+            {relegations.length > 0 && <section aria-label="Descensos registrados" className="flex flex-col gap-2 text-red-300"><h2 className="text-base font-bold">DESCENSOS REGISTRADOS:</h2><ul className="flex flex-wrap gap-2">{relegations.map((relegation) => <li key={`${relegation.tournament}::${relegation.season}::${relegation.team}`} className="flex items-center gap-2 rounded-lg border border-red-400/60 bg-red-950 px-3 py-2 text-sm font-semibold text-red-100">{teamBadge(relegation.team)}<span>{relegation.team} · {relegation.season} <span className="font-normal">({tournamentDisplayName(relegation.tournament)})</span></span></li>)}</ul></section>}
+          </div>
         </div>
         {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}
         </div>

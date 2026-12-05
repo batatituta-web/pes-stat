@@ -8,7 +8,7 @@ import { stableStringify } from '@/lib/sync-utils'
 import { authClient } from '@/lib/auth-client'
 import { AuthControls } from '@/components/auth-controls'
 import { DtProfiles, type CoachTeams } from '@/components/dt-profiles'
-import { calculateTable } from '@/lib/league-standings'
+import { calculateTable, getRelegationIndex } from '@/lib/league-standings'
 import { normalizeTeamDisplayName } from '@/lib/team-name'
 
 type Player = { id: string; name: string; initials: string; color: string }
@@ -1011,16 +1011,16 @@ function StandingsTable({ table, competition, season }: { table: ReturnType<type
       if (season === '2024/2025') {
         if (index < 3) return 'bg-sky-500 text-white'
         if (index < 5) return 'bg-orange-500 text-white'
-        if (index === 5) return 'bg-red-600 text-white'
+        if (index === getRelegationIndex(competition, season, table.length)) return 'bg-red-600 text-white'
       } else {
         if (index < 4) return 'bg-sky-500 text-white'
         if (index < 6) return 'bg-orange-500 text-white'
-        if (index === 7) return 'bg-red-600 text-white'
+        if (index === getRelegationIndex(competition, season, table.length)) return 'bg-red-600 text-white'
       }
     } else {
       if (index < 4) return 'bg-sky-500 text-white'
       if (index === 4) return 'bg-orange-500 text-white'
-      if (index === table.length - 1) return 'bg-red-600 text-white'
+      if (index === getRelegationIndex(competition, season, table.length)) return 'bg-red-600 text-white'
     }
     return 'text-emerald-200'
   }

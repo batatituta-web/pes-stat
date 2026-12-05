@@ -15,14 +15,40 @@ export function calculateTable<T extends StandingTeam>(players: T[], matches: St
   return players.map((player) => ({ ...player, ...stats[player.id], gd: stats[player.id].gf - stats[player.id].ga })).sort((a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf)
 }
 
-export function getCompletedLeagueChampion<T extends StandingTeam>(players: T[], matches: StandingMatch[]) {
-  if (players.length < 2 || matches.some((match) => match.status !== 'played')) return undefined
+function isCompletedLeague(players: StandingTeam[], matches: StandingMatch[]) {
+  if (players.length < 2 || matches.some((match) => match.status !== 'played')) return false
   const playedPairs = new Set(matches.filter((match) => match.home !== match.away).map((match) => [match.home, match.away].sort().join('\0')))
   for (let i = 0; i < players.length; i++) {
     for (let j = i + 1; j < players.length; j++) {
-      if (!playedPairs.has([players[i].id, players[j].id].sort().join('\0'))) return undefined
+      if (!playedPairs.has([players[i].id, players[j].id].sort().join('\0'))) return false
     }
   }
+  return true
+}
+
+export function getRelegationIndex(competition: string, season: string, teamCount: number) {
+  const shortSeason = season.split('/').map((part) => part.trim().slice(-2)).join('/')
+  if (competition === 'Premier League') {
+    if (shortSeason === '24/25' && teamCount > 5) return 5
+    if (shortSeason === '26/27' && teamCount > 7) return 7
+  } else if (shortSeason === '24/25' && ['La Liga', 'Serie A', 'Brasileirao', 'Liga Profesional Argentina'].includes(competition) && teamCount > 5) {
+    return teamCount - 1
+  }
+  return undefined
+}
+
+export function getCompletedLeagueRelegation<T extends StandingTeam>(competition: string, season: string, players: T[], matches: StandingMatch[]) {
+  const index = getRelegationIndex(competition, season, players.length)
+  if (index === undefined || !isCompletedLeague(players, matches)) return undefined
+  const table = calculateTable(players, matches)
+  const relegated = table[index]
+  const tied = (other: typeof relegated | undefined) => other && relegated.points === other.points && relegated.gd === other.gd && relegated.gf === other.gf
+  if (tied(table[index - 1]) || tied(table[index + 1])) return undefined
+  return relegated
+}
+
+export function getCompletedLeagueChampion<T extends StandingTeam>(players: T[], matches: StandingMatch[]) {
+  if (!isCompletedLeague(players, matches)) return undefined
   const [champion, runnerUp] = calculateTable(players, matches)
   if (champion.points === runnerUp.points && champion.gd === runnerUp.gd && champion.gf === runnerUp.gf) return undefined
   return champion
