@@ -220,7 +220,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
           <CoachPerformanceChart key={`coach-${coach}`} name={coach} kind="coach" groups={performanceGroups} seasons={teams.map((team) => shortSeasonValue(team.season) || team.season)} />
           {summaryTeams.length > 0 && <section aria-label="Rendimiento de los equipos" className="flex flex-col gap-4">
             <h2 className="text-xl font-bold">Rendimiento por equipo</h2>
-            {summaryTeams.map((team) => <CoachPerformanceChart key={`${coach}-${normalizeTeamName(team.name)}`} name={team.name} kind="team" groups={performanceGroups.filter((group) => group.team === normalizeTeamName(team.name))} seasons={teams.filter((item) => normalizeTeamName(item.name) === normalizeTeamName(team.name)).map((item) => shortSeasonValue(item.season) || item.season)} />)}
+            {summaryTeams.map((team) => <CoachPerformanceChart key={`${coach}-${normalizeTeamName(team.name)}`} name={team.name} kind="team" badge={teamBadge(team.name)} groups={performanceGroups.filter((group) => group.team === normalizeTeamName(team.name))} seasons={teams.filter((item) => normalizeTeamName(item.name) === normalizeTeamName(team.name)).map((item) => shortSeasonValue(item.season) || item.season)} />)}
           </section>}
         </div>}
         {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}

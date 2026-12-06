@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from 'recharts'
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
 
@@ -13,7 +13,7 @@ const chartConfig = {
 type CoachPlayerStat = { assists: number; yellowCards: number; redCards: number }
 export type PerformanceGroup = { team: string; season: string; tournament: string; tournamentLabel: string; matches: CoachMatch[]; playerStats: CoachPlayerStat[] }
 
-export function CoachPerformanceChart({ name, kind, groups, seasons }: { name: string; kind: 'coach' | 'team'; groups: PerformanceGroup[]; seasons: string[] }) {
+export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { name: string; kind: 'coach' | 'team'; groups: PerformanceGroup[]; seasons: string[]; badge?: ReactNode }) {
   const id = useId()
   const [season, setSeason] = useState('')
   const [tournament, setTournament] = useState('')
@@ -46,7 +46,7 @@ export function CoachPerformanceChart({ name, kind, groups, seasons }: { name: s
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-300">{kind === 'coach' ? 'Perfil del entrenador' : 'Perfil del equipo'}</p>
-          <h3 id={`${id}-title`} className="text-xl font-bold text-white">{kind === 'coach' ? 'Rendimiento general' : name}</h3>
+          <h3 id={`${id}-title`} className="flex items-center gap-2 text-xl font-bold text-white">{kind === 'team' && badge && <span aria-hidden="true">{badge}</span>}{kind === 'coach' ? 'Rendimiento general' : name}</h3>
           <p className="text-sm leading-relaxed text-emerald-100">{kind === 'coach' ? `${name} · ` : ''}{total} {total === 1 ? 'partido registrado' : 'partidos registrados'}</p>
         </div>
         <div className="flex flex-wrap gap-3">
