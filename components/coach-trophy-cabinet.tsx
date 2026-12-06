@@ -136,6 +136,9 @@ export function CoachTrophyCabinet({ trophies, teamBadge, tournamentDisplayName 
     <section aria-label="Vitrina de trofeos" className="flex justify-center">
       <div ref={cabinetRef} className="@container relative aspect-[479/588] w-full sm:aspect-[3/2] xl:aspect-[2/1]">
         <div aria-hidden="true" className="absolute inset-0 bg-[url('/images/vitrina-metal.png')] bg-no-repeat" style={{ backgroundSize: '287.3% 130.6%', backgroundPosition: 'center 58.3%' }} />
+        {trophies.length === 0 && (
+          <img src="/images/cabinet-cobweb.png" alt="" aria-hidden="true" className="pointer-events-none absolute left-[5%] top-[5%] w-[28%] mix-blend-screen opacity-70" />
+        )}
         {trophies.length > 0 && (
           <ul
             aria-label="Trofeos ganados"
