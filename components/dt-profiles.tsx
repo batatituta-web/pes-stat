@@ -5,7 +5,7 @@ import { normalizeTeamDisplayName } from '@/lib/team-name'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { ChartNoAxesCombined, CirclePlus, History, LayoutDashboard, Shield, Trash2, Trophy } from 'lucide-react'
 import { CoachTrophyCabinet } from './coach-trophy-cabinet'
-import { CoachPerformanceChart, type CoachMatch } from './coach-performance-chart'
+import { CoachPerformanceChart, type PerformanceGroup } from './coach-performance-chart'
 import { CoachMatchHistory, type HistoryMatch } from './coach-match-history'
 import { getCompletedLeagueChampion, getCompletedLeagueRelegation } from '@/lib/league-standings'
 
@@ -74,36 +74,35 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
     const coachTeam = teams.find((team) => normalizeTeamName(team.name) === normalizeTeamName(relegated.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(coach, team.name, team.season, tournament))
     return coachTeam ? [{ tournament, season: shortSeasonValue(tournamentSeason) || tournamentSeason, team: relegated.name }] : []
   })
-  const coachMatches: CoachMatch[] = Object.entries(tournamentStates).flatMap(([key, state]) => {
+  const performanceGroups: PerformanceGroup[] = Object.entries(tournamentStates).flatMap(([key, state]) => {
     const [tournament, tournamentSeason] = key.split('::')
     if (!tournamentSeason) return []
-    const teamIds = new Set((state.players ?? []).filter((player) => teams.some((team) => normalizeTeamName(team.name) === normalizeTeamName(player.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(coach, team.name, team.season, tournament))).map((player) => player.id))
-    const results: CoachMatch[] = []
-    const recordMatch = (home: string, away: string, homeGoals: number, awayGoals: number) => {
-      if (!home || !away || home === away || !Number.isFinite(homeGoals) || !Number.isFinite(awayGoals)) return
-      if (teamIds.has(home)) results.push({ goalsFor: homeGoals, goalsAgainst: awayGoals })
-      if (teamIds.has(away)) results.push({ goalsFor: awayGoals, goalsAgainst: homeGoals })
-    }
-    for (const match of state.matches ?? []) {
-      if (match.status === 'played') recordMatch(match.home, match.away, match.homeGoals, match.awayGoals)
-    }
-    const bracket = state.copaVisualBracket
-    if (bracket) {
-      for (const round of ['round16', 'quarterfinals', 'semifinals', 'final'] as const) {
-        const roundMatches = bracket[round]
-        for (const match of Array.isArray(roundMatches) ? roundMatches : [roundMatches]) {
-          if (!match) continue
-          if (match.homeGoals !== '' && match.awayGoals !== '' && match.homeGoals != null && match.awayGoals != null) recordMatch(match.home, match.away, Number(match.homeGoals), Number(match.awayGoals))
-          if (round !== 'final' && ['Champions League', 'Europa League', 'UEFA Champions League', 'Libertadores', 'Sudamericana'].includes(tournament) && match.secondLegHomeGoals != null && match.secondLegHomeGoals !== '' && match.secondLegAwayGoals != null && match.secondLegAwayGoals !== '') recordMatch(match.away, match.home, Number(match.secondLegHomeGoals), Number(match.secondLegAwayGoals))
+    const season = shortSeasonValue(tournamentSeason) || tournamentSeason
+    return (state.players ?? []).flatMap((player) => {
+      const team = teams.find((item) => normalizeTeamName(item.name) === normalizeTeamName(player.name) && shortSeasonValue(item.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(coach, item.name, item.season, tournament))
+      if (!team) return []
+      const matches: PerformanceGroup['matches'] = []
+      const recordMatch = (home: string, away: string, homeGoals: number, awayGoals: number) => {
+        if (!home || !away || home === away || !Number.isFinite(homeGoals) || !Number.isFinite(awayGoals)) return
+        if (player.id === home) matches.push({ goalsFor: homeGoals, goalsAgainst: awayGoals })
+        if (player.id === away) matches.push({ goalsFor: awayGoals, goalsAgainst: homeGoals })
+      }
+      for (const match of state.matches ?? []) {
+        if (match.status === 'played') recordMatch(match.home, match.away, match.homeGoals, match.awayGoals)
+      }
+      const bracket = state.copaVisualBracket
+      if (bracket) {
+        for (const round of ['round16', 'quarterfinals', 'semifinals', 'final'] as const) {
+          const roundMatches = bracket[round]
+          for (const match of Array.isArray(roundMatches) ? roundMatches : [roundMatches]) {
+            if (!match) continue
+            if (match.homeGoals !== '' && match.awayGoals !== '' && match.homeGoals != null && match.awayGoals != null) recordMatch(match.home, match.away, Number(match.homeGoals), Number(match.awayGoals))
+            if (round !== 'final' && ['Champions League', 'Europa League', 'UEFA Champions League', 'Libertadores', 'Sudamericana'].includes(tournament) && match.secondLegHomeGoals != null && match.secondLegHomeGoals !== '' && match.secondLegAwayGoals != null && match.secondLegAwayGoals !== '') recordMatch(match.away, match.home, Number(match.secondLegHomeGoals), Number(match.secondLegAwayGoals))
+          }
         }
       }
-    }
-    return results
-  })
-  const coachPlayerStats = Object.entries(tournamentStates).flatMap(([key, state]) => {
-    const [tournament, tournamentSeason] = key.split('::')
-    if (!tournamentSeason) return []
-    return (state.players ?? []).filter((player) => teams.some((team) => normalizeTeamName(team.name) === normalizeTeamName(player.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(coach, team.name, team.season, tournament))).flatMap((player) => state.playerStats?.[player.id] ?? [])
+      return [{ team: normalizeTeamName(team.name), season, tournament, tournamentLabel: tournamentDisplayName(tournament), matches, playerStats: state.playerStats?.[player.id] ?? [] }]
+    })
   })
   const historyMatches: HistoryMatch[] = Object.entries(tournamentStates).flatMap(([key, state]) => {
     const [tournament, tournamentSeason] = key.split('::')
@@ -217,7 +216,13 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
           </div>
         </div>
         {activeSection === 'Historial' && <CoachMatchHistory key={coach} matches={historyMatches} opponents={coaches.filter((name) => name !== coach)} teamBadge={teamBadge} />}
-        {activeSection === 'Estadísticas' && <CoachPerformanceChart matches={coachMatches} playerStats={coachPlayerStats} />}
+        {activeSection === 'Estadísticas' && <div className="flex flex-col gap-6">
+          <CoachPerformanceChart key={`coach-${coach}`} name={coach} kind="coach" groups={performanceGroups} seasons={teams.map((team) => shortSeasonValue(team.season) || team.season)} />
+          {summaryTeams.length > 0 && <section aria-label="Rendimiento de los equipos" className="flex flex-col gap-4">
+            <h2 className="text-xl font-bold">Rendimiento por equipo</h2>
+            {summaryTeams.map((team) => <CoachPerformanceChart key={`${coach}-${normalizeTeamName(team.name)}`} name={team.name} kind="team" groups={performanceGroups.filter((group) => group.team === normalizeTeamName(team.name))} seasons={teams.filter((item) => normalizeTeamName(item.name) === normalizeTeamName(team.name)).map((item) => shortSeasonValue(item.season) || item.season)} />)}
+          </section>}
+        </div>}
         {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}
         </div>
       ) : (

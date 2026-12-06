@@ -1,5 +1,6 @@
 'use client'
 
+import { useId, useState } from 'react'
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from 'recharts'
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
 
@@ -10,8 +11,18 @@ const chartConfig = {
 } satisfies ChartConfig
 
 type CoachPlayerStat = { assists: number; yellowCards: number; redCards: number }
+export type PerformanceGroup = { team: string; season: string; tournament: string; tournamentLabel: string; matches: CoachMatch[]; playerStats: CoachPlayerStat[] }
 
-export function CoachPerformanceChart({ matches, playerStats }: { matches: CoachMatch[]; playerStats: CoachPlayerStat[] }) {
+export function CoachPerformanceChart({ name, kind, groups, seasons }: { name: string; kind: 'coach' | 'team'; groups: PerformanceGroup[]; seasons: string[] }) {
+  const id = useId()
+  const [season, setSeason] = useState('')
+  const [tournament, setTournament] = useState('')
+  const seasonOptions = [...new Set(seasons.filter(Boolean))].sort((a, b) => b.localeCompare(a))
+  const seasonGroups = season ? groups.filter((group) => group.season === season) : groups
+  const tournaments = [...new Map(seasonGroups.map((group) => [group.tournament, group.tournamentLabel])).entries()].sort((a, b) => a[1].localeCompare(b[1]))
+  const filtered = tournament ? seasonGroups.filter((group) => group.tournament === tournament) : seasonGroups
+  const matches = filtered.flatMap((group) => group.matches)
+  const playerStats = filtered.flatMap((group) => group.playerStats)
   const total = matches.length
   const goals = matches.reduce((sum, match) => sum + match.goalsFor, 0)
   const conceded = matches.reduce((sum, match) => sum + match.goalsAgainst, 0)
@@ -31,15 +42,31 @@ export function CoachPerformanceChart({ matches, playerStats }: { matches: Coach
   ]
 
   return (
-    <section aria-labelledby="coach-performance-title" className="rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-deep)] p-5 text-emerald-100 sm:p-6">
-      <div className="flex flex-col gap-1">
-        <p className="text-xs font-bold uppercase tracking-widest text-amber-300">Perfil del entrenador</p>
-        <h2 id="coach-performance-title" className="text-xl font-bold text-white">Rendimiento general</h2>
-        <p className="text-sm leading-relaxed text-emerald-100">Todos sus equipos y temporadas · {total} {total === 1 ? 'partido registrado' : 'partidos registrados'}</p>
+    <section aria-labelledby={`${id}-title`} className="rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-deep)] p-5 text-emerald-100 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-300">{kind === 'coach' ? 'Perfil del entrenador' : 'Perfil del equipo'}</p>
+          <h3 id={`${id}-title`} className="text-xl font-bold text-white">{kind === 'coach' ? 'Rendimiento general' : name}</h3>
+          <p className="text-sm leading-relaxed text-emerald-100">{kind === 'coach' ? `${name} · ` : ''}{total} {total === 1 ? 'partido registrado' : 'partidos registrados'}</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor={`${id}-season`}>Temporada
+            <select id={`${id}-season`} value={season} onChange={(event) => { setSeason(event.target.value); setTournament('') }} className="rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)] px-3 py-2 text-sm text-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+              <option value="">Todas las temporadas</option>
+              {seasonOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor={`${id}-tournament`}>Competición
+            <select id={`${id}-tournament`} value={tournament} onChange={(event) => setTournament(event.target.value)} className="rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)] px-3 py-2 text-sm text-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+              <option value="">Todas las competiciones</option>
+              {tournaments.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+        </div>
       </div>
       {total ? (
         <div className="mt-4 flex flex-col items-center gap-4 lg:flex-row lg:gap-8">
-          {hasPlayerStats ? <ChartContainer config={chartConfig} className="aspect-square w-full max-w-sm shrink-0 [--chart-1:oklch(0.82_0.16_85)]" aria-label="Gráfico pentagonal del rendimiento del DT">
+          {hasPlayerStats ? <ChartContainer config={chartConfig} className="aspect-square w-full max-w-sm shrink-0 [--chart-1:oklch(0.82_0.16_85)]" aria-label={`Gráfico pentagonal del rendimiento de ${name}`}>
             <RadarChart data={data} outerRadius="57%" accessibilityLayer>
               <PolarGrid gridType="polygon" stroke="var(--pt-accent)" strokeOpacity={0.75} />
               <PolarAngleAxis dataKey="metric" tick={{ fill: 'var(--pt-text, #d1fae5)', fontSize: 12, fontWeight: 600 }} tickLine={false} />
@@ -56,7 +83,7 @@ export function CoachPerformanceChart({ matches, playerStats }: { matches: Coach
             ))}
           </dl>
         </div>
-      ) : <p className="mt-5 text-sm leading-relaxed text-emerald-100">Todavía no hay partidos con resultado para los equipos de este DT.</p>}
+      ) : <p className="mt-5 text-sm leading-relaxed text-emerald-100">No hay partidos con resultado para la temporada y competición seleccionadas.</p>}
     </section>
   )
 }
