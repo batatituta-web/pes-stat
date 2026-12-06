@@ -100,6 +100,11 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
     }
     return results
   })
+  const coachPlayerStats = Object.entries(tournamentStates).flatMap(([key, state]) => {
+    const [tournament, tournamentSeason] = key.split('::')
+    if (!tournamentSeason) return []
+    return (state.players ?? []).filter((player) => teams.some((team) => normalizeTeamName(team.name) === normalizeTeamName(player.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(coach, team.name, team.season, tournament))).flatMap((player) => state.playerStats?.[player.id] ?? [])
+  })
   const historyMatches: HistoryMatch[] = Object.entries(tournamentStates).flatMap(([key, state]) => {
     const [tournament, tournamentSeason] = key.split('::')
     if (!tournamentSeason) return []
@@ -207,7 +212,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
           </div>
         </div>
         {activeSection === 'Historial' && <CoachMatchHistory key={coach} matches={historyMatches} opponents={coaches.filter((name) => name !== coach)} teamBadge={teamBadge} />}
-        {activeSection === 'Estadísticas' && <CoachPerformanceChart matches={coachMatches} />}
+        {activeSection === 'Estadísticas' && <CoachPerformanceChart matches={coachMatches} playerStats={coachPlayerStats} />}
         {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}
         </div>
       ) : (
