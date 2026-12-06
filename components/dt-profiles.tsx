@@ -8,6 +8,7 @@ import { CoachTrophyCabinet } from './coach-trophy-cabinet'
 import { CoachPerformanceChart, type PerformanceGroup } from './coach-performance-chart'
 import { CoachMatchHistory, type HistoryMatch } from './coach-match-history'
 import { getCompletedLeagueChampion, getCompletedLeagueRelegation } from '@/lib/league-standings'
+import { isTournamentAssignedToCoach, normalizeTeamName, shortSeasonValue } from '@/lib/coach-match-probability'
 
 const coaches = ['Wachimingo', 'Gaby_Gy', 'Sektor', 'Tapaia', 'VyteKing', 'Arieton', 'Angelios', 'Bot (NORMAL)', 'Bot (DIFICIL)']
 
@@ -18,25 +19,6 @@ type BracketMatch = { home: string; away: string; homeGoals: string; awayGoals: 
 type TournamentSnapshot = { players?: { id: string; name: string }[]; matches?: { home: string; away: string; homeGoals: number; awayGoals: number; date?: string; round?: string; status?: 'played' | 'upcoming' }[]; playerStats?: Record<string, PlayerStat[]>; copaChampion?: string; copaVisualBracket?: { round16: BracketMatch[]; quarterfinals: BracketMatch[]; semifinals: BracketMatch[]; final: BracketMatch } }
 
 const leagueTournaments = new Set(['Premier League', 'La Liga', 'Serie A', 'Brasileirao', 'Liga Profesional Argentina', 'Liga Sudamericana'])
-
-function normalizeTeamName(name: string) {
-  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-}
-
-function shortSeasonValue(season: string) {
-  const parts = season.split('/')
-  return parts.length === 2 ? parts.map((part) => part.trim().slice(-2)).join('/') : ''
-}
-
-function isTournamentAssignedToCoach(coach: string, teamName: string, season: string, tournament: string) {
-  const team = normalizeTeamName(teamName)
-  if (shortSeasonValue(season) !== '24/25' || !['platense', 'flamengo'].includes(team)) return true
-  if (coach === 'Bot (NORMAL)') return tournament === 'Libertadores'
-  if (coach === 'Gaby_Gy') return team === 'platense'
-    ? ['Liga Profesional Argentina', 'Copa Argentina'].includes(tournament)
-    : ['Brasileirao', 'Copa do Brasil'].includes(tournament)
-  return true
-}
 
 const fields: { key: keyof Omit<PlayerStat, 'id' | 'name'>; label: string }[] = [
   { key: 'goals', label: 'Goles' }, { key: 'penalties', label: 'Penales' }, { key: 'assists', label: 'Asist.' },
