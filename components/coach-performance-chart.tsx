@@ -26,7 +26,7 @@ export function CoachPerformanceChart({ matches, playerStats }: { matches: Coach
     { metric: 'Visión de juego', value: hasPlayerStats ? score(perMatch(assists), 2) : null, description: `${assists} asistencias · ${format(perMatch(assists))} por partido`, reference: '100 puntos con 2 asistencias por partido' },
     { metric: 'Efectividad', value: score(perMatch(goals), 3), description: `${goals} goles · ${format(perMatch(goals))} por partido`, reference: '100 puntos con 3 goles por partido' },
     { metric: 'Defensa', value: score(perMatch(conceded), 3, true), description: `${conceded} goles recibidos · ${format(perMatch(conceded))} por partido`, reference: '100 puntos sin recibir goles; 0 con 3 o más por partido' },
-    { metric: 'Táctica defensiva', value: hasPlayerStats ? score(perMatch(yellowCards + redCards * 2), 3, true) : null, description: `${yellowCards} amarillas · ${redCards} rojas`, reference: 'Cada roja vale 2 amarillas; menos tarjetas dan más puntos. 0 puntos con 3 puntos de tarjetas por partido' },
+    { metric: 'Táctica defensiva', value: hasPlayerStats ? score(perMatch(yellowCards + redCards * 2), 2, true) : null, description: `${yellowCards} amarillas · ${redCards} rojas`, reference: 'Cada roja vale 2 amarillas; menos tarjetas dan más puntos. 0 puntos con 2 puntos de tarjetas por partido' },
     { metric: 'Ofensiva', value: hasPlayerStats ? score(perMatch(goals + assists), 4) : null, description: `${format(perMatch(goals + assists))} goles y asistencias por partido`, reference: '100 puntos con 4 goles y asistencias por partido' },
   ]
 
