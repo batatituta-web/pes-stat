@@ -57,7 +57,6 @@ export function CoachPerformanceChart({ matches, playerStats }: { matches: Coach
           </dl>
         </div>
       ) : <p className="mt-5 text-sm leading-relaxed text-emerald-100">Todavía no hay partidos con resultado para los equipos de este DT.</p>}
-      <p className="mt-4 text-sm leading-relaxed text-emerald-100">Las puntuaciones van de 0 a 100 y usan promedios por partido, con los límites indicados arriba. Se cuentan partidos jugados de ligas y resultados de copas; los penales no modifican el resultado. Las asistencias y tarjetas dependen de las estadísticas de jugadores cargadas y pueden estar incompletas.</p>
     </section>
   )
 }
