@@ -921,7 +921,7 @@ function MatchdayCard({ matches, players, bracket, competition, season, coachTea
       const searchableText = normalize(`${video.title} ${video.description ?? ''}`)
       const teamsMatch = searchableText.includes(home) && searchableText.includes(away)
       const roundAliases = roundLabel === 'Semifinales' ? ['semifinal', 'semifinales'] : roundLabel === 'Cuartos' ? ['cuarto', 'cuartos'] : roundLabel === 'Octavos' ? ['octavo', 'octavos'] : [normalize(roundLabel)]
-      const competitionAliases = competition === 'Copa América' ? ['copa america', 'copaamerica'] : [normalize(competition)]
+      const competitionAliases = competition === 'Copa América' ? ['copa america', 'copaamerica'] : competition === 'La Liga' ? ['laliga', 'la liga'] : [normalize(competition)]
       const competitionMatch = competitionAliases.some((alias) => searchableText.includes(alias))
       const roundMatch = !roundNumber || searchableText.includes(`fecha ${roundNumber}`) || roundAliases.some((alias) => searchableText.includes(alias))
       const legAliases = leg === 1 ? ['ida', 'primer partido', 'first leg', 'l1'] : leg === 2 ? ['vuelta', 'segundo partido', 'second leg', 'l2'] : []
