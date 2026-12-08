@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Trophy } from 'lucide-react'
 
-export type CoachTrophy = { tournament: string; season: string; team: string }
+export type CoachTrophy = { tournament: string; season: string; team: string; kind?: 'golden-boot'; player?: string; goals?: number }
 
 type TrophyImage = {
   file: string
@@ -13,6 +13,7 @@ type TrophyImage = {
 }
 
 const champions: TrophyImage = { file: 'champions', heightCm: 73.5, image: [1088, 1445], bounds: [126, 19, 836, 1362] }
+const goldenBoot: TrophyImage = { file: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/imagen_2026-12-08_141129946-lTDEi09lKFMwbAkg8odkPTwDlSYQx0.png', heightCm: 30, image: [698, 516], bounds: [10, 15, 675, 490] }
 
 const trophyImages: Record<string, TrophyImage> = {
   'Champions League': champions,
@@ -49,7 +50,7 @@ function TrophyImage({ trophy }: { trophy: TrophyImage }) {
   return (
     <span className="relative block shrink-0 overflow-hidden" style={{ height: visibleHeight, width: `calc(${visibleHeight} * ${width / height})` }}>
       <img
-        src={`/images/trophy-${trophy.file}.png`}
+        src={trophy.file.startsWith('https://') ? trophy.file : `/images/trophy-${trophy.file}.png`}
         alt=""
         className="absolute max-w-none"
         style={{ height: `${(trophy.image[1] / height) * 100}%`, left: `${-(left / width) * 100}%`, top: `${-(top / height) * 100}%` }}
@@ -62,13 +63,14 @@ function TrophyDetails({ trophy, column, columns, teamBadge, tournamentDisplayNa
   const [touchOpen, setTouchOpen] = useState(false)
   const [hoverOpen, setHoverOpen] = useState(false)
   const pointerType = useRef('')
-  const image = trophyImages[trophy.tournament]
+  const image = trophy.kind === 'golden-boot' ? goldenBoot : trophyImages[trophy.tournament]
+  const title = trophy.kind === 'golden-boot' ? `Bota de Oro (Local) · ${tournamentDisplayName(trophy.tournament)}` : tournamentDisplayName(trophy.tournament)
   const tooltipPosition = column === 0 ? 'left-0' : column === columns - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2'
 
   return (
     <button
       type="button"
-      aria-label={`${tournamentDisplayName(trophy.tournament)}, ${trophy.team}, ${trophy.season}`}
+      aria-label={`${title}, ${trophy.player ? `${trophy.player}, ` : ''}${trophy.team}, ${trophy.season}`}
       data-open={touchOpen || hoverOpen}
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse' || event.pointerType === 'pen') setHoverOpen(true)
@@ -99,7 +101,8 @@ function TrophyDetails({ trophy, column, columns, teamBadge, tournamentDisplayNa
         )}
       </span>
       <span aria-hidden="true" className={`pointer-events-none invisible absolute top-full z-10 mt-2 w-max max-w-48 rounded-md border border-border bg-popover px-3 py-2 text-left text-sm leading-5 text-popover-foreground shadow-lg group-focus-visible:visible group-data-[open=true]:visible ${tooltipPosition}`}>
-        <span className="block font-semibold">{tournamentDisplayName(trophy.tournament)}</span>
+        <span className="block font-semibold">{title}</span>
+        {trophy.player && <span className="block">{trophy.player} · {trophy.goals} goles</span>}
         <span className="flex items-center gap-2">
           <span className="shrink-0 [&>img]:mr-0">{teamBadge(trophy.team)}</span>
           <span>{trophy.team} · {trophy.season}</span>
@@ -126,8 +129,8 @@ export function CoachTrophyCabinet({ trophies, teamBadge, tournamentDisplayName 
   const capacity = Math.max(1, Math.floor(cabinetWidth * 0.92 / slotWidth))
   const shelfCount = Math.min(3, Math.max(1, Math.ceil(trophies.length / capacity)))
   const columns = Math.max(1, Math.ceil(trophies.length / shelfCount))
-  const widestTrophy = Math.max(1, ...trophies.map(({ tournament }) => {
-    const image = trophyImages[tournament]
+  const widestTrophy = Math.max(1, ...trophies.map(({ tournament, kind }) => {
+    const image = kind === 'golden-boot' ? goldenBoot : trophyImages[tournament]
     return image ? (image.heightCm / 73.5) * (image.bounds[2] / image.bounds[3]) : 1
   }))
   const fitWidth = `calc(92cqw / ${columns} * 0.8 / ${widestTrophy})`
@@ -147,7 +150,7 @@ export function CoachTrophyCabinet({ trophies, teamBadge, tournamentDisplayName 
           >
             {trophies.map((trophy, index) => (
               <li
-                key={`${trophy.tournament}::${trophy.season}::${trophy.team}`}
+                key={`${trophy.kind ?? 'champion'}::${trophy.tournament}::${trophy.season}::${trophy.team}`}
                 className="flex min-w-0 items-end justify-center pb-1"
                 style={{ gridRow: shelfCount === 1 ? 2 : Math.floor(index / columns) + 1, gridColumn: index % columns + 1 }}
               >

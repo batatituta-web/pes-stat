@@ -15,7 +15,7 @@ export function calculateTable<T extends StandingTeam>(players: T[], matches: St
   return players.map((player) => ({ ...player, ...stats[player.id], gd: stats[player.id].gf - stats[player.id].ga })).sort((a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf)
 }
 
-function isCompletedLeague(players: StandingTeam[], matches: StandingMatch[]) {
+export function isCompletedLeague(players: StandingTeam[], matches: StandingMatch[]) {
   if (players.length < 2 || matches.some((match) => match.status !== 'played')) return false
   const playedPairs = new Set(matches.filter((match) => match.home !== match.away).map((match) => [match.home, match.away].sort().join('\0')))
   for (let i = 0; i < players.length; i++) {

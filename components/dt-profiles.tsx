@@ -7,8 +7,8 @@ import { ChartNoAxesCombined, CirclePlus, History, LayoutDashboard, Shield, Tras
 import { CoachTrophyCabinet } from './coach-trophy-cabinet'
 import { CoachPerformanceChart, type PerformanceGroup } from './coach-performance-chart'
 import { CoachMatchHistory, type HistoryMatch } from './coach-match-history'
-import { getCompletedLeagueChampion, getCompletedLeagueRelegation } from '@/lib/league-standings'
-import { isTournamentAssignedToCoach, normalizeTeamName, shortSeasonValue } from '@/lib/coach-match-probability'
+import { calculateTable, getCompletedLeagueChampion, getCompletedLeagueRelegation, isCompletedLeague } from '@/lib/league-standings'
+import { findTeamCoach, isTournamentAssignedToCoach, normalizeTeamName, shortSeasonValue } from '@/lib/coach-match-probability'
 
 const coaches = ['Wachimingo', 'Gaby_Gy', 'Sektor', 'Tapaia', 'VyteKing', 'Arieton', 'Angelios', 'Bot (NORMAL)', 'Bot (DIFICIL)']
 
@@ -47,6 +47,19 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
     if (!champion) return []
     const coachTeam = teams.find((team) => normalizeTeamName(team.name) === normalizeTeamName(champion.name) && shortSeasonValue(team.season) === shortSeasonValue(tournamentSeason) && isTournamentAssignedToCoach(coach, team.name, team.season, tournament))
     return coachTeam ? [{ tournament, season: shortSeasonValue(tournamentSeason) || tournamentSeason, team: champion.name }] : []
+  })
+  const goldenBoots = Object.entries(tournamentStates).flatMap(([key, state]) => {
+    const [tournament, tournamentSeason] = key.split('::')
+    const players = state.players ?? []
+    if (!tournamentSeason || !leagueTournaments.has(tournament) || !isCompletedLeague(players, state.matches ?? [])) return []
+    const positions = new Map(calculateTable(players, state.matches ?? []).map((team, index) => [team.id, index]))
+    const scorers = players.flatMap((team) => (state.playerStats?.[team.id] ?? [])
+      .filter((player) => player.goals > 0)
+      .map((player) => ({ ...player, team })))
+      .sort((a, b) => b.goals - a.goals || (positions.get(a.team.id) ?? Infinity) - (positions.get(b.team.id) ?? Infinity) || a.penalties - b.penalties || a.name.localeCompare(b.name))
+    const winner = scorers[0]
+    if (!winner || findTeamCoach(coachTeams, winner.team.name, tournamentSeason, tournament) !== coach) return []
+    return [{ tournament, season: shortSeasonValue(tournamentSeason) || tournamentSeason, team: winner.team.name, kind: 'golden-boot' as const, player: winner.name, goals: winner.goals }]
   })
   const relegations = Object.entries(tournamentStates).flatMap(([key, state]) => {
     const [tournament, tournamentSeason] = key.split('::')
@@ -205,7 +218,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
             {summaryTeams.map((team) => <CoachPerformanceChart key={`${coach}-${normalizeTeamName(team.name)}`} name={team.name} kind="team" badge={teamBadge(team.name)} groups={performanceGroups.filter((group) => group.team === normalizeTeamName(team.name))} seasons={teams.filter((item) => normalizeTeamName(item.name) === normalizeTeamName(team.name)).map((item) => shortSeasonValue(item.season) || item.season)} />)}
           </section>}
         </div>}
-        {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={trophies} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}
+        {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={[...trophies, ...goldenBoots]} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}
         </div>
       ) : (
         <div className="corner-style-surface mt-6 flex flex-col gap-5">
