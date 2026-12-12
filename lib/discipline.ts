@@ -1,8 +1,8 @@
-export type MatchCards = { teamId: string; playerId: string; yellow: number; red: number }
+export type MatchCards = { teamId: string; playerId: string; yellow: number; red: number; injuries?: number }
 export type DisciplineBaseline = { yellow: 0 | 1; suspended: boolean; ignoredMatchIds: number[] }
-export type DisciplinePlayer = { id: string; name: string; yellowCards: number; redCards: number; injuries?: number; injured?: boolean; disciplineBaseline?: DisciplineBaseline }
+export type DisciplinePlayer = { id: string; name: string; yellowCards: number; redCards: number; injuries?: number; disciplineBaseline?: DisciplineBaseline }
 export type DisciplineMatch = { id: number; home: string; away: string; round: string; status?: 'played' | 'upcoming'; cards?: MatchCards[] }
-export type DisciplineStatus = { yellow: number; suspended: boolean }
+export type DisciplineStatus = { yellow: number; suspended: boolean; injured: boolean }
 
 const playerKey = (teamId: string, playerId: string) => `${teamId}\u0000${playerId}`
 
@@ -24,12 +24,11 @@ export function calculateDiscipline(matches: DisciplineMatch[], teams: Record<st
   for (const { teamId, key, player } of players) {
     const recorded = matches.flatMap((match) => match.cards ?? []).filter((card) => card.teamId === teamId && card.playerId === player.id).reduce((sum, card) => ({ yellow: sum.yellow + card.yellow, red: sum.red + card.red }), { yellow: 0, red: 0 })
     unverified[key] = !player.disciplineBaseline && (player.yellowCards > recorded.yellow || player.redCards > recorded.red)
-    const initial = { yellow: player.disciplineBaseline?.yellow ?? 0, suspended: player.disciplineBaseline?.suspended ?? false }
+    const initial = { yellow: player.disciplineBaseline?.yellow ?? 0, suspended: player.disciplineBaseline?.suspended ?? false, injured: false }
     current[key] = { ...initial }
     projected[key] = { ...initial }
   }
   const ordered = [...matches].sort((a, b) => roundOrder(a.round) - roundOrder(b.round) || a.id - b.id)
-  const injuredPlayersHandled = new Set<string>()
   for (const match of ordered) {
     for (const { teamId, player, key } of players) {
       if (teamId !== match.home && teamId !== match.away) continue
@@ -37,20 +36,21 @@ export function calculateDiscipline(matches: DisciplineMatch[], teams: Record<st
       const actual = current[key]
       const prediction = projected[key]
       if (match.status === 'upcoming') {
-        const hasInjury = player.injured === true && !injuredPlayersHandled.has(key)
-        if (prediction.suspended || hasInjury) {
+        if (prediction.suspended || prediction.injured) {
           ;(suspensions[match.id] ??= []).push({ teamId, playerId: player.id, name: player.name })
           prediction.suspended = false
+          prediction.injured = false
         }
-        if (hasInjury) injuredPlayersHandled.add(key)
         continue
       }
       const cards = match.cards?.find((entry) => entry.teamId === teamId && entry.playerId === player.id)
       for (const state of [actual, prediction]) {
         if (state.suspended) state.suspended = false
+        if (state.injured) state.injured = false
         const yellows = state.yellow + (cards?.yellow ?? 0)
         state.yellow = yellows % 2
         if (yellows >= 2 || (cards?.red ?? 0) > 0) state.suspended = true
+        state.injured = (cards?.injuries ?? 0) > 0
       }
     }
   }
