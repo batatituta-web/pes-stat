@@ -15,7 +15,7 @@ type Props = {
 
 export function MatchDiscipline({ home, away, playerStats, cards, canEdit, onChange }: Props) {
   return <div className="flex flex-col gap-3 rounded-lg border border-[color:var(--pt-accent)] p-3">
-    <div><h3 className="text-sm font-bold">Tarjetas del partido</h3><p className="text-xs text-emerald-100">Dos amarillas o una roja suspenden para el próximo partido del equipo. Un jugador con lesiones registradas tampoco juega el próximo partido; al recuperarse, bajá sus lesiones a 0 en Jugadores. Al registrar tarjetas se suman a los totales; evitá volver a cargar las que ya estaban incluidas.</p></div>
+    <div><h3 className="text-sm font-bold">Tarjetas del partido</h3><p className="text-xs text-emerald-100">Dos amarillas o una roja suspenden para el próximo partido del equipo. Un jugador marcado como lesionado no juega los próximos partidos. El contador de lesiones conserva el total histórico; cambiá su disponibilidad en Jugadores al recuperarse. Al registrar tarjetas se suman a los totales; evitá volver a cargar las que ya estaban incluidas.</p></div>
     {[home, away].filter((team): team is Team => Boolean(team)).map((team) => <div key={team.id} className="flex flex-col gap-2">
       <p className="text-xs font-bold uppercase text-emerald-200">{team.name}</p>
       {(playerStats[team.id] ?? []).length === 0 ? <p className="text-xs text-emerald-100">Agregá jugadores en la sección Jugadores.</p> : (playerStats[team.id] ?? []).map((player) => {

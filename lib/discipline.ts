@@ -1,6 +1,6 @@
 export type MatchCards = { teamId: string; playerId: string; yellow: number; red: number }
 export type DisciplineBaseline = { yellow: 0 | 1; suspended: boolean; ignoredMatchIds: number[] }
-export type DisciplinePlayer = { id: string; name: string; yellowCards: number; redCards: number; injuries?: number; disciplineBaseline?: DisciplineBaseline }
+export type DisciplinePlayer = { id: string; name: string; yellowCards: number; redCards: number; injuries?: number; injured?: boolean; disciplineBaseline?: DisciplineBaseline }
 export type DisciplineMatch = { id: number; home: string; away: string; round: string; status?: 'played' | 'upcoming'; cards?: MatchCards[] }
 export type DisciplineStatus = { yellow: number; suspended: boolean }
 
@@ -37,7 +37,7 @@ export function calculateDiscipline(matches: DisciplineMatch[], teams: Record<st
       const actual = current[key]
       const prediction = projected[key]
       if (match.status === 'upcoming') {
-        const hasInjury = (player.injuries ?? 0) > 0 && !injuredPlayersHandled.has(key)
+        const hasInjury = player.injured === true && !injuredPlayersHandled.has(key)
         if (prediction.suspended || hasInjury) {
           ;(suspensions[match.id] ??= []).push({ teamId, playerId: player.id, name: player.name })
           prediction.suspended = false
