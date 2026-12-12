@@ -1,6 +1,6 @@
 export type MatchCards = { teamId: string; playerId: string; yellow: number; red: number }
 export type DisciplineBaseline = { yellow: 0 | 1; suspended: boolean; ignoredMatchIds: number[] }
-export type DisciplinePlayer = { id: string; name: string; yellowCards: number; redCards: number; disciplineBaseline?: DisciplineBaseline }
+export type DisciplinePlayer = { id: string; name: string; yellowCards: number; redCards: number; injuries?: number; disciplineBaseline?: DisciplineBaseline }
 export type DisciplineMatch = { id: number; home: string; away: string; round: string; status?: 'played' | 'upcoming'; cards?: MatchCards[] }
 export type DisciplineStatus = { yellow: number; suspended: boolean }
 
@@ -29,6 +29,7 @@ export function calculateDiscipline(matches: DisciplineMatch[], teams: Record<st
     projected[key] = { ...initial }
   }
   const ordered = [...matches].sort((a, b) => roundOrder(a.round) - roundOrder(b.round) || a.id - b.id)
+  const injuredPlayersHandled = new Set<string>()
   for (const match of ordered) {
     for (const { teamId, player, key } of players) {
       if (teamId !== match.home && teamId !== match.away) continue
@@ -36,10 +37,12 @@ export function calculateDiscipline(matches: DisciplineMatch[], teams: Record<st
       const actual = current[key]
       const prediction = projected[key]
       if (match.status === 'upcoming') {
-        if (prediction.suspended) {
+        const hasInjury = (player.injuries ?? 0) > 0 && !injuredPlayersHandled.has(key)
+        if (prediction.suspended || hasInjury) {
           ;(suspensions[match.id] ??= []).push({ teamId, playerId: player.id, name: player.name })
           prediction.suspended = false
         }
+        if (hasInjury) injuredPlayersHandled.add(key)
         continue
       }
       const cards = match.cards?.find((entry) => entry.teamId === teamId && entry.playerId === player.id)
