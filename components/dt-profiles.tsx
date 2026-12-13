@@ -61,6 +61,19 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
     if (!winner || findTeamCoach(coachTeams, winner.team.name, tournamentSeason, tournament) !== coach) return []
     return [{ tournament, season: shortSeasonValue(tournamentSeason) || tournamentSeason, team: winner.team.name, kind: 'golden-boot' as const, player: winner.name, goals: winner.goals }]
   })
+  const metavisionTrophies = Object.entries(tournamentStates).flatMap(([key, state]) => {
+    const [tournament, tournamentSeason] = key.split('::')
+    const players = state.players ?? []
+    if (!tournamentSeason || !leagueTournaments.has(tournament) || !isCompletedLeague(players, state.matches ?? [])) return []
+    const candidates = players.flatMap((team) => (state.playerStats?.[team.id] ?? [])
+      .filter((player) => player.assists > 0)
+      .map((player) => ({ ...player, team })))
+    const mostAssists = Math.max(...candidates.map((player) => player.assists), 0)
+    if (mostAssists === 0) return []
+    return candidates
+      .filter((player) => player.assists === mostAssists && findTeamCoach(coachTeams, player.team.name, tournamentSeason, tournament) === coach)
+      .map((player) => ({ tournament, season: shortSeasonValue(tournamentSeason) || tournamentSeason, team: player.team.name, kind: 'metavision' as const, player: player.name, assists: player.assists }))
+  })
   const relegations = Object.entries(tournamentStates).flatMap(([key, state]) => {
     const [tournament, tournamentSeason] = key.split('::')
     if (!tournamentSeason) return []
@@ -218,7 +231,7 @@ export function DtProfiles({ coachTeams, tournamentStates, canEdit, onChange, te
             {summaryTeams.map((team) => <CoachPerformanceChart key={`${coach}-${normalizeTeamName(team.name)}`} name={team.name} kind="team" badge={teamBadge(team.name)} groups={performanceGroups.filter((group) => group.team === normalizeTeamName(team.name))} seasons={teams.filter((item) => normalizeTeamName(item.name) === normalizeTeamName(team.name)).map((item) => shortSeasonValue(item.season) || item.season)} />)}
           </section>}
         </div>}
-        {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={[...trophies, ...goldenBoots]} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}
+        {activeSection === 'Palmarés' && <CoachTrophyCabinet trophies={[...trophies, ...goldenBoots, ...metavisionTrophies]} teamBadge={teamBadge} tournamentDisplayName={tournamentDisplayName} />}
         </div>
       ) : (
         <div className="corner-style-surface mt-6 flex flex-col gap-5">
