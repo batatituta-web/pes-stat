@@ -14,7 +14,7 @@ type TrophyImage = {
 
 const champions: TrophyImage = { file: 'champions', heightCm: 73.5, image: [1088, 1445], bounds: [126, 19, 836, 1362] }
 const goldenBoot: TrophyImage = { file: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/imagen_2026-12-08_141129946-lTDEi09lKFMwbAkg8odkPTwDlSYQx0.png', heightCm: 30, image: [698, 516], bounds: [10, 15, 675, 490] }
-const metavisionTrophy: TrophyImage = { file: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-VxGkob2j6VAsMkdHpPVfpLghJ4g72U.png', heightCm: 60, image: [1200, 900], bounds: [170, 55, 830, 780] }
+const metavisionTrophy: TrophyImage = { file: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/imagen_2026-12-12_210601237-UKo84KQssuBQQ9CVCijF8w7K6kWugC.png', heightCm: 60, image: [1155, 864], bounds: [170, 55, 825, 775] }
 
 const trophyImages: Record<string, TrophyImage> = {
   'Champions League': champions,
