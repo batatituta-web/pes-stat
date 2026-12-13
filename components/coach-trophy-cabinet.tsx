@@ -65,7 +65,7 @@ function TrophyDetails({ trophy, column, columns, teamBadge, tournamentDisplayNa
   const [hoverOpen, setHoverOpen] = useState(false)
   const pointerType = useRef('')
   const image = trophy.kind === 'metavision' ? metavisionTrophy : trophy.kind === 'golden-boot' ? goldenBoot : trophyImages[trophy.tournament]
-  const title = trophy.kind === 'metavision' ? `Trofeo Metavision · ${tournamentDisplayName(trophy.tournament)}` : trophy.kind === 'golden-boot' ? `Bota de Oro (Local) · ${tournamentDisplayName(trophy.tournament)}` : tournamentDisplayName(trophy.tournament)
+  const title = trophy.kind === 'metavision' ? `Metavision (Local) · ${tournamentDisplayName(trophy.tournament)}` : trophy.kind === 'golden-boot' ? `Bota de Oro (Local) · ${tournamentDisplayName(trophy.tournament)}` : tournamentDisplayName(trophy.tournament)
   const tooltipPosition = column === 0 ? 'left-0' : column === columns - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2'
 
   return (
