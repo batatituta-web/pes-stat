@@ -20,7 +20,7 @@ type Player = { id: string; name: string; initials: string; color: string }
 type TournamentGroup = 'A' | 'B' | 'C' | 'D'
 type PlayerStat = { id: string; name: string; goals: number; assists: number; penalties: number; yellowCards: number; redCards: number; injuries: number; disciplineBaseline?: DisciplineBaseline }
 type StatField = 'goals' | 'assists' | 'penalties' | 'yellowCards' | 'redCards' | 'injuries'
-type BracketMatch = { home: string; away: string; homeGoals: string; awayGoals: string; secondLegHomeGoals?: string; secondLegAwayGoals?: string; homePenalties?: string; awayPenalties?: string; date?: string; firstLegDate?: string; secondLegDate?: string }
+type BracketMatch = { home: string; away: string; homeGoals: string; awayGoals: string; secondLegHomeGoals?: string; secondLegAwayGoals?: string; homePenalties?: string; awayPenalties?: string; date?: string; firstLegDate?: string; secondLegDate?: string; cards?: MatchCards[]; secondLegCards?: MatchCards[] }
 type CopaBracket = { semifinal1: BracketMatch; semifinal2: BracketMatch; final: BracketMatch }
 type CopaVisualBracket = { round16: BracketMatch[]; quarterfinals: BracketMatch[]; semifinals: BracketMatch[]; final: BracketMatch }
 const createEmptyBracketMatch = (): BracketMatch => ({ home: '', away: '', homeGoals: '', awayGoals: '', homePenalties: '', awayPenalties: '' })
@@ -65,6 +65,51 @@ const getBracketTeamProgress = (bracket: CopaVisualBracket, competition: string)
   return progress
 }
 type Match = { id: number; home: string; away: string; homeGoals: number; awayGoals: number; date: string; round: string; videoUrl?: string; status?: 'played' | 'upcoming'; cards?: MatchCards[] }
+type BracketRound = 'round16' | 'quarterfinals' | 'semifinals' | 'final'
+type BracketDisciplineFixture = { id: number; round: BracketRound; index: number; leg: 1 | 2; home: string; away: string; cards: MatchCards[]; status: 'played' | 'upcoming' }
+const BRACKET_DISCIPLINE_ID_BASE = 1_000_000_000
+const TWO_LEG_TOURNAMENTS = new Set(['Champions League', 'Europa League', 'UEFA Champions League', 'Libertadores', 'Sudamericana'])
+const BRACKET_ROUNDS: Array<{ key: BracketRound; label: string }> = [
+  { key: 'round16', label: 'Octavos' },
+  { key: 'quarterfinals', label: 'Cuartos' },
+  { key: 'semifinals', label: 'Semifinales' },
+  { key: 'final', label: 'Final' },
+]
+
+function getBracketDisciplineFixtures(bracket: CopaVisualBracket, competition: string): BracketDisciplineFixture[] {
+  return BRACKET_ROUNDS.flatMap(({ key, label }, roundIndex) => {
+    const source = bracket[key]
+    const matches = Array.isArray(source) ? source : [source]
+    const twoLegs = TWO_LEG_TOURNAMENTS.has(competition) && key !== 'final'
+    return matches.flatMap((match, index) => {
+      if (!match?.home || !match.away) return []
+      const firstLegPlayed = match.homeGoals != null && match.homeGoals !== '' && match.awayGoals != null && match.awayGoals !== ''
+      const firstLeg: BracketDisciplineFixture = {
+        id: BRACKET_DISCIPLINE_ID_BASE + roundIndex * 10000 + index * 2,
+        round: key,
+        index,
+        leg: 1,
+        home: match.home,
+        away: match.away,
+        cards: match.cards ?? [],
+        status: firstLegPlayed ? 'played' : 'upcoming',
+      }
+      if (!twoLegs) return [firstLeg]
+      const secondLegPlayed = match.secondLegHomeGoals != null && match.secondLegHomeGoals !== '' && match.secondLegAwayGoals != null && match.secondLegAwayGoals !== ''
+      const secondLeg: BracketDisciplineFixture = {
+        id: firstLeg.id + 1,
+        round: key,
+        index,
+        leg: 2,
+        home: match.away,
+        away: match.home,
+        cards: match.secondLegCards ?? [],
+        status: secondLegPlayed ? 'played' : 'upcoming',
+      }
+      return [firstLeg, secondLeg]
+    })
+  })
+}
 
 function highlightAbandonment(text: string | undefined) {
   if (!text) return text
@@ -674,7 +719,17 @@ export function LeagueDashboard() {
   const laLigaCopaWinner = laLigaCopaState?.players.find((player) => player.id === laLigaCopaState.copaChampion)
   const normalizeClubName = (name: string) => normalizeTeamDisplayName(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
   const laLigaCopaChampionId = laLigaCopaWinner ? players.find((player) => player.id === laLigaCopaWinner.id || normalizeClubName(player.name) === normalizeClubName(laLigaCopaWinner.name))?.id ?? laLigaCopaWinner.id : undefined
-  const discipline = useMemo(() => calculateDiscipline(matches, playerStats), [matches, playerStats])
+  const discipline = useMemo(() => {
+    const bracketMatches = getBracketDisciplineFixtures(copaVisualBracket, activeTournament).map((fixture) => ({
+      id: fixture.id,
+      home: fixture.home,
+      away: fixture.away,
+      round: `${BRACKET_ROUNDS.find(({ key }) => key === fixture.round)?.label ?? fixture.round} ${fixture.index + 1}`,
+      status: fixture.status,
+      cards: fixture.cards,
+    }))
+    return calculateDiscipline([...matches, ...bracketMatches], playerStats)
+  }, [matches, playerStats, copaVisualBracket, activeTournament])
   const playedMatches = matches.filter((match) => match.status === 'played')
   const totalGoals = playedMatches.reduce((sum, match) => sum + match.homeGoals + match.awayGoals, 0)
   const getPlayer = (id: string) => players.find((player) => player.id === id) ?? { name: 'Desconocido', initials: '?', color: 'bg-muted' }
@@ -764,15 +819,28 @@ export function LeagueDashboard() {
   function updateMatchCard(matchId: number, teamId: string, playerId: string, field: 'yellow' | 'red' | 'injuries', value: number) {
     if (!canEdit || !persistenceLoaded) return
     const match = matchesRef.current.find((item) => item.id === matchId && item.status !== 'upcoming')
-    if (!match || (teamId !== match.home && teamId !== match.away) || !(playerStats[teamId] ?? []).some((player) => player.id === playerId)) return
-    const existing = match.cards?.find((card) => card.teamId === teamId && card.playerId === playerId)
+    const bracketFixture = match ? undefined : getBracketDisciplineFixtures(copaVisualBracket, activeTournament).find((fixture) => fixture.id === matchId && fixture.status === 'played')
+    const fixtureHome = match?.home ?? bracketFixture?.home
+    const fixtureAway = match?.away ?? bracketFixture?.away
+    if ((!match && !bracketFixture) || (teamId !== fixtureHome && teamId !== fixtureAway) || !(playerStats[teamId] ?? []).some((player) => player.id === playerId)) return
+    const existing = (match?.cards ?? bracketFixture?.cards ?? []).find((card) => card.teamId === teamId && card.playerId === playerId)
     const nextValue = Math.max(0, Math.min(field === 'yellow' ? 2 : 1, Math.floor(value)))
     if (!Number.isFinite(nextValue)) return
     const delta = nextValue - (existing?.[field] ?? 0)
     if (!delta) return
     const nextCard = { teamId, playerId, yellow: existing?.yellow ?? 0, red: existing?.red ?? 0, injuries: existing?.injuries ?? 0, [field]: nextValue }
+    const updatedCards = [...(match?.cards ?? bracketFixture?.cards ?? []).filter((card) => card.teamId !== teamId || card.playerId !== playerId), ...(nextCard.yellow || nextCard.red || nextCard.injuries ? [nextCard] : [])]
     markLocalChange()
-    setMatches((current) => current.map((item) => item.id === matchId ? { ...item, cards: [...(item.cards ?? []).filter((card) => card.teamId !== teamId || card.playerId !== playerId), ...(nextCard.yellow || nextCard.red || nextCard.injuries ? [nextCard] : [])] } : item))
+    if (match) {
+      setMatches((current) => current.map((item) => item.id === matchId ? { ...item, cards: updatedCards } : item))
+    } else if (bracketFixture) {
+      setCopaVisualBracket((current) => {
+        const source = current[bracketFixture.round]
+        const updateMatch = (item: BracketMatch) => ({ ...item, [bracketFixture.leg === 1 ? 'cards' : 'secondLegCards']: updatedCards })
+        if (Array.isArray(source)) return { ...current, [bracketFixture.round]: source.map((item, index) => index === bracketFixture.index ? updateMatch(item) : item) }
+        return { ...current, [bracketFixture.round]: updateMatch(source) }
+      })
+    }
     setPlayerStats((current) => ({ ...current, [teamId]: (current[teamId] ?? []).map((player) => { if (player.id !== playerId) return player; const statField = field === 'yellow' ? 'yellowCards' : field === 'red' ? 'redCards' : 'injuries'; return { ...player, [statField]: Math.max(0, player[statField] + delta) } }) }))
   }
 
@@ -975,24 +1043,27 @@ function MatchdayCard({ matches, players, bracket, competition, season, coachTea
     return dateA - dateB || a.localeCompare(b)
   })
   const knockoutRounds = hasElimination ? [
-    { label: 'Octavos', matches: bracket.round16 },
-    { label: 'Cuartos', matches: bracket.quarterfinals },
-    { label: 'Semifinales', matches: bracket.semifinals },
-    { label: 'Final', matches: [bracket.final] },
+    { key: 'round16' as const, label: 'Octavos', matches: bracket.round16 },
+    { key: 'quarterfinals' as const, label: 'Cuartos', matches: bracket.quarterfinals },
+    { key: 'semifinals' as const, label: 'Semifinales', matches: bracket.semifinals },
+    { key: 'final' as const, label: 'Final', matches: [bracket.final] },
   ].filter((round) => round.matches.some((match) => match.home || match.away)) : []
   const rounds = [...dateRounds.map((label) => ({ label, matches: matchesForScoreboard.filter((match) => match.round === label) })), ...knockoutRounds]
   const [roundIndex, setRoundIndex] = useState(0)
   const [expandedMatchId, setExpandedMatchId] = useState<string | number | null>(null)
   const currentRound = rounds[roundIndex] ?? { label: 'Sin fechas', matches: [] }
   const roundMatches = currentRound.matches
-  const hasTwoLegCards = ['Champions League', 'Europa League', 'UEFA Champions League', 'Libertadores', 'Sudamericana'].includes(competition) && ['Cuartos', 'Semifinales'].includes(currentRound.label)
-  const displayMatches: Array<Match | (BracketMatch & { leg?: 1 | 2 })> = hasTwoLegCards ? roundMatches.flatMap((match): Array<Match | (BracketMatch & { leg?: 1 | 2 })> => {
-    if ('id' in match) return [match]
+  const bracketRound = 'key' in currentRound ? currentRound.key : undefined
+  const bracketRoundIndex = bracketRound ? BRACKET_ROUNDS.findIndex(({ key }) => key === bracketRound) : -1
+  const hasTwoLegCards = TWO_LEG_TOURNAMENTS.has(competition) && ['Cuartos', 'Semifinales'].includes(currentRound.label)
+  const displayMatches: Array<Match | (BracketMatch & { leg?: 1 | 2; bracketDisciplineId?: number })> = hasTwoLegCards ? roundMatches.flatMap((match, index): Array<Match | (BracketMatch & { leg?: 1 | 2; bracketDisciplineId?: number })> => {
+    if ('id' in match || !bracketRound) return [match]
+    const firstId = BRACKET_DISCIPLINE_ID_BASE + bracketRoundIndex * 10000 + index * 2
     return [
-      { ...match, homeGoals: match.homeGoals || '?', awayGoals: match.awayGoals || '?', date: match.firstLegDate ?? match.date, leg: 1 as const },
-      { ...match, home: match.away, away: match.home, homeGoals: match.secondLegHomeGoals || '?', awayGoals: match.secondLegAwayGoals || '?', date: match.secondLegDate, leg: 2 as const },
+      { ...match, homeGoals: match.homeGoals || '?', awayGoals: match.awayGoals || '?', date: match.firstLegDate ?? match.date, leg: 1 as const, bracketDisciplineId: firstId, cards: match.cards ?? [] },
+      { ...match, home: match.away, away: match.home, homeGoals: match.secondLegHomeGoals || '?', awayGoals: match.secondLegAwayGoals || '?', date: match.secondLegDate, leg: 2 as const, bracketDisciplineId: firstId + 1, cards: match.secondLegCards ?? [] },
     ]
-  }) : roundMatches
+  }) : roundMatches.map((match, index) => 'id' in match || !bracketRound ? match : ({ ...match, bracketDisciplineId: BRACKET_DISCIPLINE_ID_BASE + bracketRoundIndex * 10000 + index * 2, cards: match.cards ?? [] }))
   const getName = (id: string) => players.find((player) => player.id === id)?.name ?? 'A decidirse'
   const getFlag = (id: string) => id && players.some((player) => player.id === id) ? countryFlag(getName(id)) : <span className="inline-flex size-6 items-center justify-center rounded-full border border-emerald-300/60 text-xs font-black text-emerald-100">?</span>
   const getVideoEmbed = (url?: string) => {
@@ -1017,6 +1088,7 @@ function MatchdayCard({ matches, players, bracket, competition, season, coachTea
         const leg = 'leg' in match ? match.leg : undefined
         const legLabel = leg === 1 ? 'Ida' : leg === 2 ? 'Vuelta' : undefined
         const matchId = 'id' in match ? match.id : `${currentRound.label}-${matchIndex}`
+        const disciplineMatchId = 'id' in match ? match.id : match.bracketDisciplineId
         const isExpanded = expandedMatchId === matchId
         const isUpcoming = 'id' in match ? match.status === 'upcoming' : !match.homeGoals || !match.awayGoals || match.homeGoals === '?' || match.awayGoals === '?'
         const savedVideoUrl = 'videoUrl' in match ? match.videoUrl : undefined
@@ -1028,12 +1100,11 @@ function MatchdayCard({ matches, players, bracket, competition, season, coachTea
             <strong className="shrink-0 rounded-md border-2 border-[color:var(--pt-accent)] bg-[color:var(--pt-surface)] px-2.5 py-1.5 text-base font-black lg:px-2 lg:py-1 lg:text-sm">{'status' in match && match.status === 'upcoming' ? '?' : `${match.homeGoals} - ${match.awayGoals}`}</strong>
             <div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 text-sm font-bold lg:text-xs"><span>{getFlag(match.away)}</span><span className="truncate">{getName(match.away)}</span></div></div>
           </div>
-          {isUpcoming && 'id' in match && (suspensions[match.id]?.length ?? 0) > 0 && <div className="border-t border-[color:var(--pt-accent)]/50 px-3 py-2 text-sm"><p className="font-bold text-emerald-200">No juegan este partido</p>{suspensions[match.id].map((player) => <p key={`${player.teamId}-${player.playerId}`} className="text-emerald-100">{player.name} · {getName(player.teamId)}</p>)}</div>}
-          {isUpcoming && 'id' in match && [match.home, match.away].some((teamId) => (playerStats[teamId] ?? []).some((player) => unverified[`${teamId}\u0000${player.id}`])) && <p className="border-t border-[color:var(--pt-accent)]/50 px-3 py-2 text-xs text-emerald-100">Hay tarjetas anteriores sin verificar. Revisá el control de tarjetas de ambos equipos.</p>}
-          {isUpcoming && !('id' in match) && <p className="border-t border-[color:var(--pt-accent)]/50 px-3 py-2 text-xs text-emerald-100">El control de suspensiones todavía no incluye partidos del cuadro de eliminación.</p>}
+          {isUpcoming && disciplineMatchId != null && (suspensions[disciplineMatchId]?.length ?? 0) > 0 && <div className="border-t border-[color:var(--pt-accent)]/50 px-3 py-2 text-sm"><p className="font-bold text-emerald-200">No juegan este partido</p>{suspensions[disciplineMatchId].map((player) => <p key={`${player.teamId}-${player.playerId}`} className="text-emerald-100">{player.name} · {getName(player.teamId)}</p>)}</div>}
+          {isUpcoming && [match.home, match.away].some((teamId) => (playerStats[teamId] ?? []).some((player) => unverified[`${teamId}\u0000${player.id}`])) && <p className="border-t border-[color:var(--pt-accent)]/50 px-3 py-2 text-xs text-emerald-100">Hay tarjetas anteriores sin verificar. Revisá el control de tarjetas de ambos equipos.</p>}
           {isUpcoming && <MatchProbability home={players.find((player) => player.id === match.home)?.name} away={players.find((player) => player.id === match.away)?.name} season={season} competition={competition} coachTeams={coachTeams} history={coachHistory} />}
           <button type="button" onClick={() => setExpandedMatchId(isExpanded ? null : matchId)} aria-expanded={isExpanded} className="flex w-full items-center justify-center gap-2 border-t border-[color:var(--pt-accent)]/50 px-3 py-1.5 text-[11px] lg:py-1 font-bold uppercase tracking-wider text-emerald-200 transition hover:bg-[color:var(--pt-border)]/40"><span>{isExpanded ? 'Ocultar detalles' : 'Ver más'}</span><ChevronDown className={`size-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} /></button>
-          {isExpanded && <div className="space-y-2 border-t border-[color:var(--pt-accent)]/50 p-2"><p className="text-xs text-emerald-200">{'date' in match && match.date ? highlightAbandonment(match.date) : <>Ronda: {highlightAbandonment(`${currentRound.label}${legLabel ? ` · ${legLabel}` : ''}`)}</>}</p>{'id' in match && !isUpcoming && <MatchDiscipline home={players.find((player) => player.id === match.home)} away={players.find((player) => player.id === match.away)} playerStats={playerStats} cards={match.cards ?? []} canEdit={canEdit} onChange={(teamId, playerId, field, value) => onCardChange(match.id, teamId, playerId, field, value)} />}{embedUrl ? <div className="aspect-video overflow-hidden rounded-lg bg-black"><iframe src={embedUrl} title={`Video de ${getName(match.home)} contra ${getName(match.away)}`} className="size-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div> : <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-[color:var(--pt-accent)] p-5 text-sm text-emerald-100"><Play className="size-4" />No hay video asociado a este partido.</div>}</div>}
+          {isExpanded && <div className="space-y-2 border-t border-[color:var(--pt-accent)]/50 p-2"><p className="text-xs text-emerald-200">{'date' in match && match.date ? highlightAbandonment(match.date) : <>Ronda: {highlightAbandonment(`${currentRound.label}${legLabel ? ` · ${legLabel}` : ''}`)}</>}</p>{!isUpcoming && disciplineMatchId != null && <MatchDiscipline home={players.find((player) => player.id === match.home)} away={players.find((player) => player.id === match.away)} playerStats={playerStats} cards={match.cards ?? []} canEdit={canEdit} onChange={(teamId, playerId, field, value) => onCardChange(disciplineMatchId, teamId, playerId, field, value)} />}{embedUrl ? <div className="aspect-video overflow-hidden rounded-lg bg-black"><iframe src={embedUrl} title={`Video de ${getName(match.home)} contra ${getName(match.away)}`} className="size-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div> : <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-[color:var(--pt-accent)] p-5 text-sm text-emerald-100"><Play className="size-4" />No hay video asociado a este partido.</div>}</div>}
         </article>
       })}
     </div>
