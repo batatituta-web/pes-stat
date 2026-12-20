@@ -2,7 +2,7 @@ export type MatchCards = { teamId: string; playerId: string; yellow: number; red
 export type DisciplineBaseline = { yellow: 0 | 1; suspended: boolean; ignoredMatchIds: number[] }
 export type DisciplinePlayer = { id: string; name: string; yellowCards: number; redCards: number; injuries?: number; disciplineBaseline?: DisciplineBaseline }
 export type DisciplineMatch = { id: number; home: string; away: string; round: string; date?: string; competition?: string; status?: 'played' | 'upcoming'; cards?: MatchCards[] }
-export type DisciplineStatus = { yellow: number; suspended: boolean; injured: boolean }
+export type DisciplineStatus = { yellow: number; suspended: boolean; injured: boolean; yellowThresholdReached: boolean }
 
 const playerKey = (teamId: string, playerId: string) => `${teamId}\u0000${playerId}`
 
@@ -30,7 +30,7 @@ export function calculateDiscipline(matches: DisciplineMatch[], teams: Record<st
   for (const { teamId, key, player } of players) {
     const recorded = matches.flatMap((match) => match.cards ?? []).filter((card) => card.teamId === teamId && card.playerId === player.id).reduce((sum, card) => ({ yellow: sum.yellow + card.yellow, red: sum.red + card.red }), { yellow: 0, red: 0 })
     unverified[key] = !player.disciplineBaseline && (player.yellowCards > recorded.yellow || player.redCards > recorded.red)
-    const initial = { yellow: player.disciplineBaseline?.yellow ?? 0, suspended: player.disciplineBaseline?.suspended ?? false, injured: false }
+    const initial = { yellow: player.disciplineBaseline?.yellow ?? 0, suspended: player.disciplineBaseline?.suspended ?? false, injured: false, yellowThresholdReached: false }
     current[key] = { ...initial }
     projected[key] = { ...initial }
   }
@@ -61,9 +61,11 @@ export function calculateDiscipline(matches: DisciplineMatch[], teams: Record<st
       for (const state of [actual, prediction]) {
         if (state.suspended) state.suspended = false
         if (state.injured) state.injured = false
+        state.yellowThresholdReached = false
         const yellows = state.yellow + (cards?.yellow ?? 0)
         state.yellow = yellows % 2
-        if (yellows >= 2 || (cards?.red ?? 0) > 0) state.suspended = true
+        state.yellowThresholdReached = yellows >= 2
+        if (state.yellowThresholdReached || (cards?.red ?? 0) > 0) state.suspended = true
         state.injured = (cards?.injuries ?? 0) > 0
       }
     }
