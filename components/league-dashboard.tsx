@@ -797,11 +797,15 @@ export function LeagueDashboard() {
     }
 
     const result = calculateDiscipline(combinedMatches, combinedTeams)
+    const current = { ...result.current }
     const unverified = { ...result.unverified }
     for (const { teamId, playerId, canonicalTeamId, canonicalPlayerId } of playerAliases) {
-      if (result.unverified[`${canonicalTeamId}\u0000${canonicalPlayerId}`]) unverified[`${teamId}\u0000${playerId}`] = true
+      const canonicalKey = `${canonicalTeamId}\u0000${canonicalPlayerId}`
+      const localKey = `${teamId}\u0000${playerId}`
+      if (result.current[canonicalKey]) current[localKey] = result.current[canonicalKey]
+      if (result.unverified[canonicalKey]) unverified[localKey] = true
     }
-    return { ...result, unverified }
+    return { ...result, current, unverified }
   }, [players, matches, playerStats, copaVisualBracket, tournamentStates, activeSeason, disciplineScope])
   const sharedSuspensions = Object.entries(discipline.suspensions).flatMap(([matchId, suspendedPlayers]) => suspendedPlayers.map((player) => ({ ...player, matchId: Number(matchId) })))
   const playedMatches = matches.filter((match) => match.status === 'played')
