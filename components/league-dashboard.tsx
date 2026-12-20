@@ -20,7 +20,7 @@ type Player = { id: string; name: string; initials: string; color: string }
 type TournamentGroup = 'A' | 'B' | 'C' | 'D'
 type PlayerStat = { id: string; name: string; goals: number; assists: number; penalties: number; yellowCards: number; redCards: number; injuries: number; disciplineBaseline?: DisciplineBaseline }
 type StatField = 'goals' | 'assists' | 'penalties' | 'yellowCards' | 'redCards' | 'injuries'
-type BracketMatch = { home: string; away: string; homeGoals: string; awayGoals: string; secondLegHomeGoals?: string; secondLegAwayGoals?: string; homePenalties?: string; awayPenalties?: string; date?: string; firstLegDate?: string; secondLegDate?: string; cards?: MatchCards[]; secondLegCards?: MatchCards[] }
+type BracketMatch = { home: string; away: string; homeGoals: string; awayGoals: string; secondLegHomeGoals?: string; secondLegAwayGoals?: string; homePenalties?: string; awayPenalties?: string; date?: string; firstLegDate?: string; secondLegDate?: string; status?: 'played' | 'upcoming'; cards?: MatchCards[]; secondLegCards?: MatchCards[] }
 type CopaBracket = { semifinal1: BracketMatch; semifinal2: BracketMatch; final: BracketMatch }
 type CopaVisualBracket = { round16: BracketMatch[]; quarterfinals: BracketMatch[]; semifinals: BracketMatch[]; final: BracketMatch }
 const createEmptyBracketMatch = (): BracketMatch => ({ home: '', away: '', homeGoals: '', awayGoals: '', homePenalties: '', awayPenalties: '' })
@@ -69,6 +69,14 @@ type BracketRound = 'round16' | 'quarterfinals' | 'semifinals' | 'final'
 type BracketDisciplineFixture = { id: number; round: BracketRound; index: number; leg: 1 | 2; home: string; away: string; cards: MatchCards[]; status: 'played' | 'upcoming' }
 const BRACKET_DISCIPLINE_ID_BASE = 1_000_000_000
 const TWO_LEG_TOURNAMENTS = new Set(['Champions League', 'Europa League', 'UEFA Champions League', 'Libertadores', 'Sudamericana'])
+function isBracketFixturePlayed(match: BracketMatch, competition: string, round: BracketRound, leg: 1 | 2 = 1) {
+  const twoLegs = TWO_LEG_TOURNAMENTS.has(competition) && round !== 'final'
+  if (!twoLegs && match.status) return match.status === 'played'
+  const homeGoals = leg === 1 ? match.homeGoals : match.secondLegHomeGoals
+  const awayGoals = leg === 1 ? match.awayGoals : match.secondLegAwayGoals
+  const scoresEntered = homeGoals != null && homeGoals !== '' && awayGoals != null && awayGoals !== ''
+  return scoresEntered && (Number(homeGoals) > 0 || Number(awayGoals) > 0 || Boolean(match.homePenalties || match.awayPenalties))
+}
 const BRACKET_ROUNDS: Array<{ key: BracketRound; label: string }> = [
   { key: 'round16', label: 'Octavos' },
   { key: 'quarterfinals', label: 'Cuartos' },
@@ -83,7 +91,7 @@ function getBracketDisciplineFixtures(bracket: CopaVisualBracket, competition: s
     const twoLegs = TWO_LEG_TOURNAMENTS.has(competition) && key !== 'final'
     return matches.flatMap((match, index) => {
       if (!match?.home || !match.away) return []
-      const firstLegPlayed = match.homeGoals != null && match.homeGoals !== '' && match.awayGoals != null && match.awayGoals !== ''
+      const firstLegPlayed = isBracketFixturePlayed(match, competition, key, 1)
       const firstLeg: BracketDisciplineFixture = {
         id: BRACKET_DISCIPLINE_ID_BASE + roundIndex * 10000 + index * 2,
         round: key,
