@@ -18,7 +18,7 @@ export type CoachTeams = Record<string, CoachTeam[]>
 type BracketMatch = { home: string; away: string; homeGoals: string; awayGoals: string; secondLegHomeGoals?: string; secondLegAwayGoals?: string; date?: string; firstLegDate?: string; secondLegDate?: string }
 type TournamentSnapshot = { players?: { id: string; name: string }[]; matches?: { home: string; away: string; homeGoals: number; awayGoals: number; date?: string; round?: string; status?: 'played' | 'upcoming' }[]; playerStats?: Record<string, PlayerStat[]>; copaChampion?: string; copaVisualBracket?: { round16: BracketMatch[]; quarterfinals: BracketMatch[]; semifinals: BracketMatch[]; final: BracketMatch } }
 
-const leagueTournaments = new Set(['Premier League', 'La Liga', 'Serie A', 'Brasileirao', 'Liga Profesional Argentina', 'Liga Sudamericana'])
+const leagueTournaments = new Set(['Premier League', 'La Liga', 'Serie A', 'SuperLiga', 'Brasileirao', 'Liga Profesional Argentina', 'Liga Sudamericana'])
 
 const fields: { key: keyof Omit<PlayerStat, 'id' | 'name'>; label: string }[] = [
   { key: 'goals', label: 'Goles' }, { key: 'penalties', label: 'Penales' }, { key: 'assists', label: 'Asist.' },
