@@ -109,9 +109,9 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
       </div>
       {total ? (
         <div ref={chartRef} className="relative mt-4 flex w-full flex-col items-center">
-          <div className="w-full max-w-md">
-            <ChartContainer config={chartConfig} className="aspect-square w-full [--chart-1:oklch(0.82_0.16_85)]" aria-label={`Gráfico pentagonal del rendimiento de ${name}`}>
-              <RadarChart data={data} outerRadius="57%" accessibilityLayer>
+          <div className="w-full max-w-sm">
+            <ChartContainer config={chartConfig} className="h-80 w-full [--chart-1:oklch(0.82_0.16_85)]" aria-label={`Gráfico pentagonal del rendimiento de ${name}`}>
+              <RadarChart data={data} outerRadius="80%" accessibilityLayer>
                 <PolarGrid gridType="polygon" stroke="var(--pt-accent)" strokeOpacity={0.75} />
                 <PolarAngleAxis
                   dataKey="axisMetric"
