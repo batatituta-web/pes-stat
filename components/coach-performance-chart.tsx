@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from 'recharts'
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
 
@@ -33,6 +33,9 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
   const id = useId()
   const [season, setSeason] = useState('')
   const [tournament, setTournament] = useState('')
+  const [activeMetric, setActiveMetric] = useState<string | null>(null)
+  const [tooltipPosition, setTooltipPosition] = useState({ x: 8, y: 8 })
+  const chartRef = useRef<HTMLDivElement>(null)
   const seasonOptions = [...new Set(seasons.filter(Boolean))].sort((a, b) => b.localeCompare(a))
   const seasonGroups = season ? groups.filter((group) => group.season === season) : groups
   const tournaments = [...new Map(seasonGroups.map((group) => [group.tournament, group.tournamentLabel])).entries()].sort((a, b) => a[1].localeCompare(b[1]))
@@ -57,6 +60,29 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
     { metric: 'Goles a favor', axisMetric: 'A favor', value: score(perMatch(goals), 3), description: `${goals} goles · ${format(perMatch(goals))} por partido`, reference: 'Nota máxima con 3 goles a favor por partido' },
     { metric: 'Goles recibidos', axisMetric: 'En contra', value: score(perMatch(conceded), 3, true), description: `${conceded} goles · ${format(perMatch(conceded))} por partido`, reference: 'Nota máxima sin goles recibidos; mínima con 3 o más por partido' },
   ]
+  const activeMetricData = data.find((item) => item.metric === activeMetric)
+  const showMetricTooltip = (metric: string, target: SVGElement) => {
+    setActiveMetric(metric)
+    const bounds = chartRef.current?.getBoundingClientRect()
+    if (!bounds) return
+
+    const targetBounds = target.getBoundingClientRect()
+    const targetX = targetBounds.left - bounds.left + targetBounds.width / 2
+    const targetY = targetBounds.top - bounds.top + targetBounds.height / 2
+    const tooltipWidth = Math.min(320, bounds.width * 0.9)
+    const tooltipHeight = 160
+    const chartHalfWidth = Math.min(224, bounds.width / 2)
+    const x = bounds.width >= 900
+      ? targetX < bounds.width / 2
+        ? bounds.width / 2 + chartHalfWidth + 16
+        : bounds.width / 2 - chartHalfWidth - tooltipWidth - 16
+      : targetX < bounds.width / 2
+        ? Math.min(targetX + 16, bounds.width - tooltipWidth - 8)
+        : Math.max(8, targetX - tooltipWidth - 16)
+    const y = Math.max(8, Math.min(targetY - tooltipHeight / 2, bounds.height - tooltipHeight - 8))
+
+    setTooltipPosition({ x, y })
+  }
 
   return (
     <section aria-labelledby={`${id}-title`} className="rounded-2xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-deep)] p-5 text-emerald-100 sm:p-6">
@@ -82,46 +108,49 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
         </div>
       </div>
       {total ? (
-        <div className="mt-4 flex flex-col items-center gap-4 lg:flex-row lg:gap-8">
-          <ChartContainer config={chartConfig} className="aspect-square w-full max-w-sm shrink-0 [--chart-1:oklch(0.82_0.16_85)]" aria-label={`Gráfico pentagonal del rendimiento de ${name}`}>
-            <RadarChart data={data} outerRadius="57%" accessibilityLayer>
-              <PolarGrid gridType="polygon" stroke="var(--pt-accent)" strokeOpacity={0.75} />
-              <PolarAngleAxis
-                dataKey="axisMetric"
-                tickLine={false}
-                tick={(props) => {
-                  const row = data.find((item) => item.axisMetric === props.payload.value)
-                  if (!row) return null
+        <div ref={chartRef} className="relative mt-4 flex w-full flex-col items-center">
+          <div className="w-full max-w-md">
+            <ChartContainer config={chartConfig} className="aspect-square w-full [--chart-1:oklch(0.82_0.16_85)]" aria-label={`Gráfico pentagonal del rendimiento de ${name}`}>
+              <RadarChart data={data} outerRadius="57%" accessibilityLayer>
+                <PolarGrid gridType="polygon" stroke="var(--pt-accent)" strokeOpacity={0.75} />
+                <PolarAngleAxis
+                  dataKey="axisMetric"
+                  tickLine={false}
+                  tick={(props) => {
+                    const row = data.find((item) => item.axisMetric === props.payload.value)
+                    if (!row) return null
 
-                  const grade = gradeForScore(row.value)
+                    const grade = gradeForScore(row.value)
 
-                  return (
-                    <g>
-                      <text x={props.x} y={props.y} dy="-0.2em" textAnchor={props.textAnchor} fill="var(--pt-text, #d1fae5)" fontSize={12} fontWeight={600}>{row.axisMetric}</text>
-                      <text x={props.x} y={props.y} dy="1.1em" textAnchor={props.textAnchor} fill={gradeColor(grade)} filter={grade === 'S' ? 'drop-shadow(0 0 5px var(--grade-s))' : undefined} fontSize={14} fontWeight={700}>{grade}</text>
-                    </g>
-                  )
-                }}
-              />
-              <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} tickCount={5} />
-              <Radar dataKey="value" stroke="var(--color-value)" fill="var(--color-value)" fillOpacity={0.18} strokeWidth={2} />
-            </RadarChart>
-          </ChartContainer>
-          <div className="flex w-full max-w-lg flex-col gap-3">
-            <dl className="flex flex-col gap-3">
-              {data.map(({ metric, value, description, reference }) => {
-                const grade = gradeForScore(value)
-
-                return (
-                  <div key={metric} className="flex items-center justify-between gap-4 border-b border-[color:var(--pt-accent)] pb-3 last:border-0">
-                    <div><dt className="text-sm font-bold text-white">{metric}</dt><dd className="text-sm text-emerald-100">{description}</dd><dd className="text-sm text-emerald-100">{reference}</dd></div>
-                    <dd className="shrink-0 font-mono text-lg font-bold" style={{ color: gradeColor(grade), textShadow: grade === 'S' ? '0 0 10px var(--grade-s)' : undefined }}>{grade}</dd>
-                  </div>
-                )
-              })}
-            </dl>
-            <p className="text-xs leading-relaxed text-emerald-100">Escala: S 90–100 · A 80–89 · B 70–79 · C 60–69 · D 50–59 · E 40–49 · F 0–39</p>
+                    return (
+                      <g
+                        role="group"
+                        tabIndex={0}
+                        aria-label={`${row.metric}: ${row.description}`}
+                        onMouseEnter={(event) => showMetricTooltip(row.metric, event.currentTarget)}
+                        onMouseLeave={() => setActiveMetric(null)}
+                        onFocus={(event) => showMetricTooltip(row.metric, event.currentTarget)}
+                        onBlur={() => setActiveMetric(null)}
+                      >
+                        <text x={props.x} y={props.y} dy="-0.2em" textAnchor={props.textAnchor} fill="var(--pt-text, #d1fae5)" fontSize={12} fontWeight={600}>{row.axisMetric}</text>
+                        <text x={props.x} y={props.y} dy="1.1em" textAnchor={props.textAnchor} fill={gradeColor(grade)} filter={grade === 'S' ? 'drop-shadow(0 0 5px var(--grade-s))' : undefined} fontSize={14} fontWeight={700}>{grade}</text>
+                      </g>
+                    )
+                  }}
+                />
+                <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} tickCount={5} />
+                <Radar dataKey="value" stroke="var(--color-value)" fill="var(--color-value)" fillOpacity={0.18} strokeWidth={2} />
+              </RadarChart>
+            </ChartContainer>
           </div>
+          {activeMetricData ? (
+            <div role="tooltip" className="pointer-events-none absolute z-10 w-[min(90%,20rem)] rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-deep)] p-3 text-center shadow-lg" style={{ left: tooltipPosition.x, top: tooltipPosition.y }}>
+              <p className="text-sm font-bold text-white">{activeMetricData.metric}</p>
+              <p className="mt-1 text-sm leading-relaxed text-emerald-100">{activeMetricData.description}</p>
+              <p className="mt-1 text-xs leading-relaxed text-emerald-100">{activeMetricData.reference}</p>
+            </div>
+          ) : null}
+          <p className="mt-3 text-center text-xs leading-relaxed text-emerald-100">Escala: S 90–100 · A 80–89 · B 70–79 · C 60–69 · D 50–59 · E 40–49 · F 0–39</p>
         </div>
       ) : <p className="mt-5 text-sm leading-relaxed text-emerald-100">No hay partidos con resultado para la temporada y competición seleccionadas.</p>}
     </section>
