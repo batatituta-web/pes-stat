@@ -10,7 +10,7 @@ import { AuthControls } from '@/components/auth-controls'
 import { DtProfiles, type CoachTeams } from '@/components/dt-profiles'
 import { calculateTable, getLaLigaQualificationSlots, getRelegationIndex } from '@/lib/league-standings'
 import { normalizeTeamDisplayName } from '@/lib/team-name'
-import { buildCoachHistory } from '@/lib/coach-match-probability'
+import { buildCoachHistory, shortSeasonValue } from '@/lib/coach-match-probability'
 import { MatchProbability } from '@/components/match-probability'
 import { MatchDiscipline } from '@/components/match-discipline'
 import { DisciplinePanel } from '@/components/discipline-panel'
@@ -733,7 +733,9 @@ export function LeagueDashboard() {
       ? new Set([activeTournament, CUP_BY_LEAGUE[activeTournament], SUPER_CUP_BY_LEAGUE[activeTournament]])
       : null
     const normalizeName = (name: string) => normalizeTeamDisplayName(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+    const validScore = (value: unknown) => value !== '' && value != null && Number.isInteger(Number(value)) && Number(value) >= 0
     const update = (name: string, scored: number, conceded: number) => {
+      if (!validScore(scored) || !validScore(conceded)) return
       const stats = combined[name] ??= { played: 0, won: 0, drawn: 0, points: 0, gf: 0, ga: 0, gd: 0 }
       stats.played += 1
       stats.gf += scored
@@ -745,7 +747,7 @@ export function LeagueDashboard() {
 
     for (const [stateKey, state] of Object.entries(states)) {
       const [competition, stateSeason] = stateKey.split('::')
-      if (competition === 'General' || competition === 'UEFA Champions League' || (stateSeason && stateSeason !== activeSeason) || (!stateSeason && SEASON_TOURNAMENTS.has(competition) && stateKey !== activeStateKey) || (leagueStatsCompetitions && !leagueStatsCompetitions.has(competition))) continue
+      if (competition === 'General' || competition === 'UEFA Champions League' || !stateSeason || shortSeasonValue(stateSeason) !== shortSeasonValue(activeSeason) || (leagueStatsCompetitions && !leagueStatsCompetitions.has(competition))) continue
       const teamNames = new Map((state.players ?? []).map((player) => [player.id, normalizeName(player.name)]))
       const recordMatch = (homeId: string, awayId: string, homeGoals: number, awayGoals: number) => {
         const home = teamNames.get(homeId)
@@ -756,7 +758,7 @@ export function LeagueDashboard() {
       }
 
       for (const match of state.matches ?? []) {
-        if (match.status === 'upcoming') continue
+        if (match.status !== 'played' || !validScore(match.homeGoals) || !validScore(match.awayGoals)) continue
         recordMatch(match.home, match.away, Number(match.homeGoals), Number(match.awayGoals))
       }
 
@@ -765,9 +767,9 @@ export function LeagueDashboard() {
       for (const round of ['round16', 'quarterfinals', 'semifinals', 'final'] as const) {
         const roundMatches = bracket[round]
         for (const match of Array.isArray(roundMatches) ? roundMatches : [roundMatches]) {
-          if (!match?.home || !match.away || match.homeGoals === '' || match.awayGoals === '' || match.homeGoals == null || match.awayGoals == null) continue
+          if (!match?.home || !match.away || !validScore(match.homeGoals) || !validScore(match.awayGoals)) continue
           recordMatch(match.home, match.away, Number(match.homeGoals), Number(match.awayGoals))
-          if (round !== 'final' && ['Champions League', 'Europa League', 'UEFA Champions League', 'Libertadores', 'Sudamericana'].includes(competition) && match.secondLegHomeGoals != null && match.secondLegHomeGoals !== '' && match.secondLegAwayGoals != null && match.secondLegAwayGoals !== '') {
+          if (round !== 'final' && ['Champions League', 'Europa League', 'UEFA Champions League', 'Libertadores', 'Sudamericana'].includes(competition) && validScore(match.secondLegHomeGoals) && validScore(match.secondLegAwayGoals)) {
             recordMatch(match.away, match.home, Number(match.secondLegHomeGoals), Number(match.secondLegAwayGoals))
           }
         }
