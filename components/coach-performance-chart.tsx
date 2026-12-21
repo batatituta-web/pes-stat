@@ -10,7 +10,7 @@ const chartConfig = {
   value: { label: 'Puntuación', color: 'var(--chart-1)' },
 } satisfies ChartConfig
 
-type Grade = 'S' | 'A' | 'B' | 'C' | 'D' | 'E'
+type Grade = 'S' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
 
 function gradeForScore(score: number): Grade {
   if (score >= 90) return 'S'
@@ -18,7 +18,8 @@ function gradeForScore(score: number): Grade {
   if (score >= 70) return 'B'
   if (score >= 60) return 'C'
   if (score >= 50) return 'D'
-  return 'E'
+  if (score >= 40) return 'E'
+  return 'F'
 }
 
 function gradeColor(grade: Grade) {
@@ -119,7 +120,7 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
                 )
               })}
             </dl>
-            <p className="text-xs leading-relaxed text-emerald-100">Escala: S 90–100 · A 80–89 · B 70–79 · C 60–69 · D 50–59 · E 0–49</p>
+            <p className="text-xs leading-relaxed text-emerald-100">Escala: S 90–100 · A 80–89 · B 70–79 · C 60–69 · D 50–59 · E 40–49 · F 0–39</p>
           </div>
         </div>
       ) : <p className="mt-5 text-sm leading-relaxed text-emerald-100">No hay partidos con resultado para la temporada y competición seleccionadas.</p>}

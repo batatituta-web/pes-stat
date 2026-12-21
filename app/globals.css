@@ -200,6 +200,7 @@
   --grade-c: oklch(0.76 0.15 300);
   --grade-d: oklch(0.79 0.16 55);
   --grade-e: oklch(0.76 0.17 25);
+  --grade-f: oklch(0.72 0.04 250);
 }
 
 html[data-theme='black'] {
