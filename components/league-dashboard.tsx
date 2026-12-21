@@ -729,6 +729,9 @@ export function LeagueDashboard() {
     const activeStateKey = tournamentStateKey(activeTournament, activeSeason)
     const states = { ...tournamentStates, [activeStateKey]: { players, matches, copaVisualBracket } }
     const combined: Record<string, { played: number; won: number; drawn: number; points: number; gf: number; ga: number; gd: number }> = {}
+    const leagueStatsCompetitions = CUP_BY_LEAGUE[activeTournament]
+      ? new Set([activeTournament, CUP_BY_LEAGUE[activeTournament], SUPER_CUP_BY_LEAGUE[activeTournament]])
+      : null
     const normalizeName = (name: string) => normalizeTeamDisplayName(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
     const update = (name: string, scored: number, conceded: number) => {
       const stats = combined[name] ??= { played: 0, won: 0, drawn: 0, points: 0, gf: 0, ga: 0, gd: 0 }
@@ -742,7 +745,7 @@ export function LeagueDashboard() {
 
     for (const [stateKey, state] of Object.entries(states)) {
       const [competition, stateSeason] = stateKey.split('::')
-      if (competition === 'General' || competition === 'UEFA Champions League' || (stateSeason && stateSeason !== activeSeason) || (!stateSeason && SEASON_TOURNAMENTS.has(competition) && stateKey !== activeStateKey)) continue
+      if (competition === 'General' || competition === 'UEFA Champions League' || (stateSeason && stateSeason !== activeSeason) || (!stateSeason && SEASON_TOURNAMENTS.has(competition) && stateKey !== activeStateKey) || (leagueStatsCompetitions && !leagueStatsCompetitions.has(competition))) continue
       const teamNames = new Map((state.players ?? []).map((player) => [player.id, normalizeName(player.name)]))
       const recordMatch = (homeId: string, awayId: string, homeGoals: number, awayGoals: number) => {
         const home = teamNames.get(homeId)
