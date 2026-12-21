@@ -726,38 +726,52 @@ export function LeagueDashboard() {
   const table = useMemo(() => calculateTable(players, matches), [players, matches])
   const seasonTeamStats = useMemo(() => {
     const activeStateKey = tournamentStateKey(activeTournament, activeSeason)
-    const states = { ...tournamentStates, [activeStateKey]: { players, matches } }
+    const states = { ...tournamentStates, [activeStateKey]: { players, matches, copaVisualBracket } }
     const combined: Record<string, { played: number; won: number; drawn: number; points: number; gf: number; ga: number; gd: number }> = {}
     const normalizeName = (name: string) => normalizeTeamDisplayName(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+    const update = (name: string, scored: number, conceded: number) => {
+      const stats = combined[name] ??= { played: 0, won: 0, drawn: 0, points: 0, gf: 0, ga: 0, gd: 0 }
+      stats.played += 1
+      stats.gf += scored
+      stats.ga += conceded
+      stats.gd += scored - conceded
+      if (scored > conceded) { stats.won += 1; stats.points += 3 }
+      else if (scored === conceded) { stats.drawn += 1; stats.points += 1 }
+    }
 
     for (const [stateKey, state] of Object.entries(states)) {
       const [competition, stateSeason] = stateKey.split('::')
       if (competition === 'General' || competition === 'UEFA Champions League' || (stateSeason && stateSeason !== activeSeason) || (!stateSeason && SEASON_TOURNAMENTS.has(competition) && stateKey !== activeStateKey)) continue
       const teamNames = new Map((state.players ?? []).map((player) => [player.id, normalizeName(player.name)]))
+      const recordMatch = (homeId: string, awayId: string, homeGoals: number, awayGoals: number) => {
+        const home = teamNames.get(homeId)
+        const away = teamNames.get(awayId)
+        if (!home || !away || !Number.isFinite(homeGoals) || !Number.isFinite(awayGoals)) return
+        update(home, homeGoals, awayGoals)
+        update(away, awayGoals, homeGoals)
+      }
 
       for (const match of state.matches ?? []) {
         if (match.status === 'upcoming') continue
-        const home = teamNames.get(match.home)
-        const away = teamNames.get(match.away)
-        if (!home || !away) continue
-        const homeGoals = Number(match.homeGoals) || 0
-        const awayGoals = Number(match.awayGoals) || 0
-        const update = (name: string, scored: number, conceded: number) => {
-          const stats = combined[name] ??= { played: 0, won: 0, drawn: 0, points: 0, gf: 0, ga: 0, gd: 0 }
-          stats.played += 1
-          stats.gf += scored
-          stats.ga += conceded
-          stats.gd += scored - conceded
-          if (scored > conceded) { stats.won += 1; stats.points += 3 }
-          else if (scored === conceded) { stats.drawn += 1; stats.points += 1 }
+        recordMatch(match.home, match.away, Number(match.homeGoals), Number(match.awayGoals))
+      }
+
+      const bracket = state.copaVisualBracket
+      if (!bracket) continue
+      for (const round of ['round16', 'quarterfinals', 'semifinals', 'final'] as const) {
+        const roundMatches = bracket[round]
+        for (const match of Array.isArray(roundMatches) ? roundMatches : [roundMatches]) {
+          if (!match?.home || !match.away || match.homeGoals === '' || match.awayGoals === '' || match.homeGoals == null || match.awayGoals == null) continue
+          recordMatch(match.home, match.away, Number(match.homeGoals), Number(match.awayGoals))
+          if (round !== 'final' && ['Champions League', 'Europa League', 'UEFA Champions League', 'Libertadores', 'Sudamericana'].includes(competition) && match.secondLegHomeGoals != null && match.secondLegHomeGoals !== '' && match.secondLegAwayGoals != null && match.secondLegAwayGoals !== '') {
+            recordMatch(match.away, match.home, Number(match.secondLegHomeGoals), Number(match.secondLegAwayGoals))
+          }
         }
-        update(home, homeGoals, awayGoals)
-        update(away, awayGoals, homeGoals)
       }
     }
 
     return combined
-  }, [activeSeason, activeTournament, matches, players, tournamentStates])
+  }, [activeSeason, activeTournament, copaVisualBracket, matches, players, tournamentStates])
   const laLigaCopaState = activeTournament === 'La Liga' ? tournamentStates[tournamentStateKey('Copa del Rey', activeSeason)] : undefined
   const laLigaCopaWinner = laLigaCopaState?.players.find((player) => player.id === laLigaCopaState.copaChampion)
   const normalizeClubName = (name: string) => normalizeTeamDisplayName(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
