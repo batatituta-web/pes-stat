@@ -729,7 +729,7 @@ export function LeagueDashboard() {
     const activeStateKey = tournamentStateKey(activeTournament, activeSeason)
     const states = { ...tournamentStates, [activeStateKey]: { players, matches, copaVisualBracket } }
     const combined: Record<string, { played: number; won: number; drawn: number; points: number; gf: number; ga: number; gd: number }> = {}
-    const leagueStatsCompetitions = CUP_BY_LEAGUE[activeTournament]
+    const leagueStatsCompetitions = ['Premier League', 'La Liga', 'Serie A', 'SuperLiga', 'Brasileirao', 'Liga Profesional Argentina', 'Liga Sudamericana'].includes(activeTournament) && CUP_BY_LEAGUE[activeTournament]
       ? new Set([activeTournament, CUP_BY_LEAGUE[activeTournament], SUPER_CUP_BY_LEAGUE[activeTournament]])
       : null
     const normalizeName = (name: string) => normalizeTeamDisplayName(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
