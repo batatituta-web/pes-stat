@@ -56,7 +56,7 @@ export function TeamSeasonHoverCard({ name, season, stats }: { name: string; sea
       <button type="button" aria-label={`Ver rendimiento de ${name} en la temporada ${season}`} aria-haspopup="true" onFocus={() => setIsFocused(true)} onBlur={() => setIsFocused(false)} className="rounded-sm text-left outline-none transition-colors hover:text-amber-200 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--pt-surface)]">
         {name}
       </button>
-      <span className={`${isOpen ? 'visible opacity-100' : 'invisible opacity-0'} absolute bottom-full left-0 z-50 mb-2 w-[min(15rem,calc(100vw-2rem))] lg:bottom-auto lg:left-full lg:top-0 lg:mb-0 lg:ml-2 lg:translate-y-0 rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-deep)] p-2.5 text-emerald-100 shadow-2xl transition-opacity duration-150`} role="region" aria-label={`Rendimiento de ${name}, temporada ${season}`}>
+      <span className={`team-season-hover-popover ${isOpen ? 'visible opacity-100' : 'invisible opacity-0'} absolute bottom-full left-0 z-50 mb-2 w-[min(15rem,calc(100vw-2rem))] lg:bottom-auto lg:left-full lg:top-0 lg:mb-0 lg:ml-2 lg:translate-y-0 rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-deep)] p-2.5 text-emerald-100 shadow-2xl transition-opacity duration-150`} data-open={isOpen} role="region" aria-label={`Rendimiento de ${name}, temporada ${season}`}>
         {stats.played > 0 ? (
           <>
             <div className="flex items-center justify-between gap-2">

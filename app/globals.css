@@ -336,6 +336,15 @@ html body main table td {
   display: none;
 }
 
+.standings-table:has(.team-season-hover-popover[data-open="true"]) {
+  z-index: 60;
+}
+
+.tournament-content-enter:has(.team-season-hover-popover[data-open="true"]) > .mt-6.grid {
+  position: relative;
+  z-index: -1;
+}
+
 /* The legacy standings card is identified by its overflow menu icon. */
 .bracket-match {
   position: relative;
