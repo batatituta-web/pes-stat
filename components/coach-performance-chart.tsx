@@ -22,23 +22,24 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
   const tournaments = [...new Map(seasonGroups.map((group) => [group.tournament, group.tournamentLabel])).entries()].sort((a, b) => a[1].localeCompare(b[1]))
   const filtered = tournament ? seasonGroups.filter((group) => group.tournament === tournament) : seasonGroups
   const matches = filtered.flatMap((group) => group.matches)
-  const playerStats = filtered.flatMap((group) => group.playerStats)
   const total = matches.length
   const goals = matches.reduce((sum, match) => sum + match.goalsFor, 0)
   const conceded = matches.reduce((sum, match) => sum + match.goalsAgainst, 0)
-  const assists = playerStats.reduce((sum, player) => sum + (Number(player.assists) || 0), 0)
-  const yellowCards = playerStats.reduce((sum, player) => sum + (Number(player.yellowCards) || 0), 0)
-  const redCards = playerStats.reduce((sum, player) => sum + (Number(player.redCards) || 0), 0)
-  const hasPlayerStats = playerStats.length > 0
+  const wins = matches.filter((match) => match.goalsFor > match.goalsAgainst).length
+  const draws = matches.filter((match) => match.goalsFor === match.goalsAgainst).length
+  const points = wins * 3 + draws
+  const goalDifference = goals - conceded
   const perMatch = (value: number) => total ? value / total : 0
   const format = (value: number) => value.toFixed(2).replace('.', ',')
   const score = (rate: number, reference: number, inverse = false) => Math.round(Math.max(0, Math.min(1, inverse ? 1 - rate / reference : rate / reference)) * 100)
+  const goalDifferenceScore = Math.round(Math.max(0, Math.min(1, (perMatch(goalDifference) + 3) / 6)) * 100)
+  const winRate = total ? (wins / total) * 100 : 0
   const data = [
-    { metric: 'Visión de juego', value: hasPlayerStats ? score(perMatch(assists), 2) : null, description: `${assists} asistencias · ${format(perMatch(assists))} por partido`, reference: '100 puntos con 2 asistencias por partido' },
-    { metric: 'Efectividad', value: score(perMatch(goals), 3), description: `${goals} goles · ${format(perMatch(goals))} por partido`, reference: '100 puntos con 3 goles por partido' },
-    { metric: 'Defensa', value: score(perMatch(conceded), 3, true), description: `${conceded} goles recibidos · ${format(perMatch(conceded))} por partido`, reference: '100 puntos sin recibir goles; 0 con 3 o más por partido' },
-    { metric: 'Táctica defensiva', value: hasPlayerStats ? score(perMatch(yellowCards + redCards * 2), 2, true) : null, description: `${yellowCards} amarillas · ${redCards} rojas`, reference: 'Cada roja vale 2 amarillas; menos tarjetas dan más puntos. 0 puntos con 2 puntos de tarjetas por partido' },
-    { metric: 'Ofensiva', value: hasPlayerStats ? score(perMatch(goals + assists), 4) : null, description: `${format(perMatch(goals + assists))} goles y asistencias por partido`, reference: '100 puntos con 4 goles y asistencias por partido' },
+    { metric: 'Victorias', axisMetric: 'Victorias', value: score(winRate, 100), description: `${wins} victorias · ${format(winRate)}% de los partidos`, reference: '100 puntos con 100 % de victorias' },
+    { metric: 'Puntos por partido', axisMetric: 'Puntos/part.', value: score(perMatch(points), 3), description: `${points} puntos · ${format(perMatch(points))} por partido`, reference: '100 puntos con 3 puntos por partido' },
+    { metric: 'Diferencia de gol', axisMetric: 'Dif. de gol', value: goalDifferenceScore, description: `${goalDifference > 0 ? '+' : ''}${format(perMatch(goalDifference))} por partido`, reference: '50 puntos con diferencia neutra; 100 con +3 y 0 con −3 por partido' },
+    { metric: 'Goles a favor', axisMetric: 'A favor', value: score(perMatch(goals), 3), description: `${goals} goles · ${format(perMatch(goals))} por partido`, reference: '100 puntos con 3 goles a favor por partido' },
+    { metric: 'Goles recibidos', axisMetric: 'En contra', value: score(perMatch(conceded), 3, true), description: `${conceded} goles · ${format(perMatch(conceded))} por partido`, reference: '100 puntos sin recibir goles; 0 con 3 o más por partido' },
   ]
 
   return (
@@ -66,19 +67,19 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
       </div>
       {total ? (
         <div className="mt-4 flex flex-col items-center gap-4 lg:flex-row lg:gap-8">
-          {hasPlayerStats ? <ChartContainer config={chartConfig} className="aspect-square w-full max-w-sm shrink-0 [--chart-1:oklch(0.82_0.16_85)]" aria-label={`Gráfico pentagonal del rendimiento de ${name}`}>
+          <ChartContainer config={chartConfig} className="aspect-square w-full max-w-sm shrink-0 [--chart-1:oklch(0.82_0.16_85)]" aria-label={`Gráfico pentagonal del rendimiento de ${name}`}>
             <RadarChart data={data} outerRadius="57%" accessibilityLayer>
               <PolarGrid gridType="polygon" stroke="var(--pt-accent)" strokeOpacity={0.75} />
-              <PolarAngleAxis dataKey="metric" tick={{ fill: 'var(--pt-text, #d1fae5)', fontSize: 12, fontWeight: 600 }} tickLine={false} />
+              <PolarAngleAxis dataKey="axisMetric" tick={{ fill: 'var(--pt-text, #d1fae5)', fontSize: 12, fontWeight: 600 }} tickLine={false} />
               <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} tickCount={5} />
               <Radar dataKey="value" stroke="var(--color-value)" fill="var(--color-value)" fillOpacity={0.18} strokeWidth={2} />
             </RadarChart>
-          </ChartContainer> : <p className="w-full max-w-sm shrink-0 text-sm leading-relaxed text-emerald-100">El pentágono necesita estadísticas de jugadores registradas para calcular asistencias y tarjetas.</p>}
+          </ChartContainer>
           <dl className="flex w-full max-w-lg flex-col gap-3">
             {data.map(({ metric, value, description, reference }) => (
               <div key={metric} className="flex items-center justify-between gap-4 border-b border-[color:var(--pt-accent)] pb-3 last:border-0">
-                <div><dt className="text-sm font-bold text-white">{metric}</dt><dd className="text-sm text-emerald-100">{value === null ? 'Sin estadísticas de jugadores registradas' : description}</dd><dd className="text-sm text-emerald-100">{reference}</dd></div>
-                <dd className="shrink-0 font-mono text-lg font-bold text-amber-300">{value === null ? '—' : `${value}/100`}</dd>
+                <div><dt className="text-sm font-bold text-white">{metric}</dt><dd className="text-sm text-emerald-100">{description}</dd><dd className="text-sm text-emerald-100">{reference}</dd></div>
+                <dd className="shrink-0 font-mono text-lg font-bold text-amber-300">{value}/100</dd>
               </div>
             ))}
           </dl>
