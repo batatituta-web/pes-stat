@@ -49,25 +49,25 @@ export function TeamSeasonHoverCard({ name, season, stats }: { name: string; sea
   ]
   const finalScore = Math.round(data.reduce((sum, item) => sum + item.value, 0) / data.length)
   const finalGrade = gradeForScore(finalScore)
+  const shortSeason = season.split('/').map((year) => year.slice(-2)).join('/')
 
   return (
     <span className="relative inline-flex align-middle" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
       <button type="button" aria-label={`Ver rendimiento de ${name} en la temporada ${season}`} aria-haspopup="true" onFocus={() => setIsFocused(true)} onBlur={() => setIsFocused(false)} className="rounded-sm text-left outline-none transition-colors hover:text-amber-200 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--pt-surface)]">
         {name}
       </button>
-      <span className={`${isOpen ? 'visible opacity-100' : 'invisible opacity-0'} absolute bottom-full left-0 z-50 mb-2 w-[min(18rem,calc(100vw-2rem))] lg:bottom-auto lg:left-full lg:top-0 lg:mb-0 lg:ml-2 lg:translate-y-0 rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-deep)] p-3 text-emerald-100 shadow-2xl transition-opacity duration-150`} role="region" aria-label={`Rendimiento de ${name}, temporada ${season}`}>
+      <span className={`${isOpen ? 'visible opacity-100' : 'invisible opacity-0'} absolute bottom-full left-0 z-50 mb-2 w-[min(15rem,calc(100vw-2rem))] lg:bottom-auto lg:left-full lg:top-0 lg:mb-0 lg:ml-2 lg:translate-y-0 rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-deep)] p-2.5 text-emerald-100 shadow-2xl transition-opacity duration-150`} role="region" aria-label={`Rendimiento de ${name}, temporada ${season}`}>
         {stats.played > 0 ? (
           <>
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-200">Temporada {season}</p>
-                <p className="text-xs text-emerald-100">Pentágono de rendimiento</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-200">{shortSeason}</p>
               </div>
               <span className="shrink-0 rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)] px-2 py-1 text-xs font-bold" style={{ color: gradeColor(finalGrade) }} aria-label={`Nota final ${finalGrade}, ${finalScore} de 100`}>
                 Nota final · {finalGrade} · {finalScore}/100
               </span>
             </div>
-            <ChartContainer config={chartConfig} className="mt-2 h-56 w-full [--chart-1:oklch(0.82_0.16_85)]" aria-label={`Pentágono de rendimiento de ${name} en ${season}`}>
+            <ChartContainer config={chartConfig} className="mt-1 h-40 w-full [--chart-1:oklch(0.82_0.16_85)]" aria-label={`Estadísticas de ${name} en ${shortSeason}`}>
               <RadarChart data={data} outerRadius="62%" accessibilityLayer>
                 <PolarGrid gridType="polygon" stroke="var(--pt-accent)" strokeOpacity={0.75} />
                 <PolarAngleAxis
@@ -93,9 +93,9 @@ export function TeamSeasonHoverCard({ name, season, stats }: { name: string; sea
           </>
         ) : (
           <>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-200">Temporada {season}</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-200">{shortSeason}</p>
             <p className="mt-1 text-sm font-semibold text-white">Sin partidos registrados</p>
-            <p className="text-xs leading-relaxed">El pentágono y la nota aparecerán cuando haya resultados.</p>
+            <p className="text-xs leading-relaxed">La nota aparecerá cuando haya resultados.</p>
           </>
         )}
       </span>
