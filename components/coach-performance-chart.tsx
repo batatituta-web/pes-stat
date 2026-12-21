@@ -10,13 +10,19 @@ const chartConfig = {
   value: { label: 'Puntuación', color: 'var(--chart-1)' },
 } satisfies ChartConfig
 
-function gradeForScore(score: number) {
+type Grade = 'S' | 'A' | 'B' | 'C' | 'D' | 'E'
+
+function gradeForScore(score: number): Grade {
   if (score >= 90) return 'S'
   if (score >= 80) return 'A'
   if (score >= 70) return 'B'
   if (score >= 60) return 'C'
   if (score >= 50) return 'D'
   return 'E'
+}
+
+function gradeColor(grade: Grade) {
+  return `var(--grade-${grade.toLowerCase()})`
 }
 
 type CoachPlayerStat = { assists: number; yellowCards: number; redCards: number }
@@ -86,10 +92,12 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
                   const row = data.find((item) => item.axisMetric === props.payload.value)
                   if (!row) return null
 
+                  const grade = gradeForScore(row.value)
+
                   return (
                     <g>
                       <text x={props.x} y={props.y} dy="-0.2em" textAnchor={props.textAnchor} fill="var(--pt-text, #d1fae5)" fontSize={12} fontWeight={600}>{row.axisMetric}</text>
-                      <text x={props.x} y={props.y} dy="1.1em" textAnchor={props.textAnchor} fill="var(--color-value)" fontSize={14} fontWeight={700}>{gradeForScore(row.value)}</text>
+                      <text x={props.x} y={props.y} dy="1.1em" textAnchor={props.textAnchor} fill={gradeColor(grade)} filter={grade === 'S' ? 'drop-shadow(0 0 5px var(--grade-s))' : undefined} fontSize={14} fontWeight={700}>{grade}</text>
                     </g>
                   )
                 }}
@@ -100,12 +108,16 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
           </ChartContainer>
           <div className="flex w-full max-w-lg flex-col gap-3">
             <dl className="flex flex-col gap-3">
-              {data.map(({ metric, value, description, reference }) => (
-                <div key={metric} className="flex items-center justify-between gap-4 border-b border-[color:var(--pt-accent)] pb-3 last:border-0">
-                  <div><dt className="text-sm font-bold text-white">{metric}</dt><dd className="text-sm text-emerald-100">{description}</dd><dd className="text-sm text-emerald-100">{reference}</dd></div>
-                  <dd className="shrink-0 font-mono text-lg font-bold text-amber-300">{gradeForScore(value)}</dd>
-                </div>
-              ))}
+              {data.map(({ metric, value, description, reference }) => {
+                const grade = gradeForScore(value)
+
+                return (
+                  <div key={metric} className="flex items-center justify-between gap-4 border-b border-[color:var(--pt-accent)] pb-3 last:border-0">
+                    <div><dt className="text-sm font-bold text-white">{metric}</dt><dd className="text-sm text-emerald-100">{description}</dd><dd className="text-sm text-emerald-100">{reference}</dd></div>
+                    <dd className="shrink-0 font-mono text-lg font-bold" style={{ color: gradeColor(grade), textShadow: grade === 'S' ? '0 0 10px var(--grade-s)' : undefined }}>{grade}</dd>
+                  </div>
+                )
+              })}
             </dl>
             <p className="text-xs leading-relaxed text-emerald-100">Escala: S 90–100 · A 80–89 · B 70–79 · C 60–69 · D 50–59 · E 0–49</p>
           </div>
