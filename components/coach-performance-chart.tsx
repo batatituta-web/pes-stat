@@ -60,6 +60,8 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
     { metric: 'Goles a favor', axisMetric: 'A favor', value: score(perMatch(goals), 3), description: `${goals} goles · ${format(perMatch(goals))} por partido`, reference: 'Nota máxima con 3 goles a favor por partido' },
     { metric: 'Goles recibidos', axisMetric: 'En contra', value: score(perMatch(conceded), 3, true), description: `${conceded} goles · ${format(perMatch(conceded))} por partido`, reference: 'Nota máxima sin goles recibidos; mínima con 3 o más por partido' },
   ]
+  const finalScore = Math.round(data.reduce((sum, item) => sum + item.value, 0) / data.length)
+  const finalGrade = gradeForScore(finalScore)
   const activeMetricData = data.find((item) => item.metric === activeMetric)
   const showMetricTooltip = (metric: string, target: SVGElement) => {
     setActiveMetric(metric)
@@ -82,7 +84,7 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-300">{kind === 'coach' ? 'Perfil del entrenador' : 'Perfil del equipo'}</p>
-          <h3 id={`${id}-title`} className="flex items-center gap-2 text-xl font-bold text-white">{kind === 'team' && badge && <span aria-hidden="true">{badge}</span>}{kind === 'coach' ? 'Rendimiento general' : name}</h3>
+          <h3 id={`${id}-title`} className="flex flex-wrap items-center gap-2 text-xl font-bold text-white">{kind === 'team' && badge && <span aria-hidden="true">{badge}</span>}{kind === 'coach' ? 'Rendimiento general' : name}{kind === 'coach' && total > 0 && <span aria-label={`Nota final del DT: ${finalScore} de 100, nivel ${finalGrade}; promedio de cinco indicadores`} className="inline-flex items-center rounded-lg border border-[color:var(--pt-accent)] bg-[color:var(--pt-surface-hover)] px-2 py-1 text-sm font-bold" style={{ color: gradeColor(finalGrade) }}>Nota DT · {finalGrade} · {finalScore}/100</span>}</h3>
           <p className="text-sm leading-relaxed text-emerald-100">{kind === 'coach' ? `${name} · ` : ''}{total} {total === 1 ? 'partido registrado' : 'partidos registrados'}</p>
         </div>
         <div className="flex flex-wrap gap-3">
