@@ -68,18 +68,11 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
 
     const targetBounds = target.getBoundingClientRect()
     const targetX = targetBounds.left - bounds.left + targetBounds.width / 2
-    const targetY = targetBounds.top - bounds.top + targetBounds.height / 2
+    const targetTop = targetBounds.top - bounds.top
     const tooltipWidth = Math.min(320, bounds.width * 0.9)
-    const tooltipHeight = 160
-    const chartHalfWidth = Math.min(224, bounds.width / 2)
-    const x = bounds.width >= 900
-      ? targetX < bounds.width / 2
-        ? bounds.width / 2 + chartHalfWidth + 16
-        : bounds.width / 2 - chartHalfWidth - tooltipWidth - 16
-      : targetX < bounds.width / 2
-        ? Math.min(targetX + 16, bounds.width - tooltipWidth - 8)
-        : Math.max(8, targetX - tooltipWidth - 16)
-    const y = Math.max(8, Math.min(targetY - tooltipHeight / 2, bounds.height - tooltipHeight - 8))
+    const tooltipHeight = 140
+    const x = Math.max(8, Math.min(targetX - tooltipWidth / 2, bounds.width - tooltipWidth - 8))
+    const y = targetTop - tooltipHeight - 8
 
     setTooltipPosition({ x, y })
   }
