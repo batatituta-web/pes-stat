@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from 'recharts'
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
 
@@ -50,13 +51,78 @@ export function TeamSeasonHoverCard({ name, season, stats }: { name: string; sea
   const finalScore = Math.round(data.reduce((sum, item) => sum + item.value, 0) / data.length)
   const finalGrade = gradeForScore(finalScore)
   const shortSeason = season.split('/').map((year) => year.slice(-2)).join('/')
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const popoverRef = useRef<HTMLSpanElement>(null)
+  const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
+
+  const openHoverCard = () => {
+    if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current)
+    setIsHovered(true)
+  }
+
+  const scheduleHoverClose = () => {
+    if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current)
+    closeTimeoutRef.current = setTimeout(() => setIsHovered(false), 250)
+  }
+
+  useEffect(() => {
+    if (!isOpen) {
+      setPosition(null)
+      return
+    }
+
+    const updatePosition = () => {
+      const button = buttonRef.current
+      const popover = popoverRef.current
+      if (!button || !popover) return
+
+      const anchor = button.getBoundingClientRect()
+      const { width, height } = popover.getBoundingClientRect()
+      const padding = 16
+      const gap = 8
+      const maxTop = Math.max(padding, window.innerHeight - height - padding)
+      let left: number
+      let top: number
+
+      if (window.innerWidth >= 1024) {
+        left = anchor.right + gap + width <= window.innerWidth - padding
+          ? anchor.right + gap
+          : Math.max(padding, anchor.left - width - gap)
+        top = Math.min(Math.max(padding, anchor.top), maxTop)
+      } else {
+        left = Math.max(padding, Math.min(anchor.left, window.innerWidth - width - padding))
+        top = anchor.top - height - gap >= padding
+          ? anchor.top - height - gap
+          : Math.min(anchor.bottom + gap, maxTop)
+      }
+
+      setPosition({ left, top })
+    }
+
+    updatePosition()
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
+
+    return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+    }
+  }, [isOpen])
+
+  useEffect(() => () => {
+    if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current)
+  }, [])
 
   return (
-    <span className="relative inline-flex align-middle" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
-      <button type="button" aria-label={`Ver rendimiento de ${name} en la temporada ${season}`} aria-haspopup="true" onFocus={() => setIsFocused(true)} onBlur={() => setIsFocused(false)} className="rounded-sm text-left outline-none transition-colors hover:text-amber-200 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--pt-surface)]">
+    <>
+      <span className="inline-flex align-middle" onMouseEnter={openHoverCard} onMouseLeave={scheduleHoverClose}>
+        <button ref={buttonRef} type="button" aria-label={`Ver rendimiento de ${name} en la temporada ${season}`} aria-haspopup="true" onFocus={() => setIsFocused(true)} onBlur={() => setIsFocused(false)} className="rounded-sm text-left outline-none transition-colors hover:text-amber-200 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--pt-surface)]">
         {name}
       </button>
-      <span className={`team-season-hover-popover ${isOpen ? 'visible opacity-100' : 'invisible opacity-0'} absolute bottom-full left-0 z-50 mb-2 w-[min(15rem,calc(100vw-2rem))] lg:bottom-auto lg:left-full lg:top-0 lg:mb-0 lg:ml-2 lg:translate-y-0 rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-deep)] p-2.5 text-emerald-100 shadow-2xl transition-opacity duration-150`} data-open={isOpen} role="region" aria-label={`Rendimiento de ${name}, temporada ${season}`}>
+      </span>
+      {isOpen && typeof document !== 'undefined' && createPortal(
+        <span ref={popoverRef} className="team-season-hover-popover fixed z-[100] w-[min(15rem,calc(100vw-2rem))] rounded-xl border border-[color:var(--pt-accent)] bg-[color:var(--pt-deep)] p-2.5 text-emerald-100 shadow-2xl" style={{ left: position?.left ?? 0, top: position?.top ?? 0, visibility: position ? 'visible' : 'hidden' }} onMouseEnter={openHoverCard} onMouseLeave={scheduleHoverClose} data-open={isOpen} role="region" aria-label={`Rendimiento de ${name}, temporada ${season}`}>
         {stats.played > 0 ? (
           <>
             <div className="flex items-center justify-between gap-2">
@@ -98,7 +164,7 @@ export function TeamSeasonHoverCard({ name, season, stats }: { name: string; sea
             <p className="text-xs leading-relaxed">La nota aparecerá cuando haya resultados.</p>
           </>
         )}
-      </span>
-    </span>
+        </span>, document.body)}
+    </>
   )
 }
