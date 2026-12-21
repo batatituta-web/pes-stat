@@ -341,8 +341,8 @@ html body main table td {
 }
 
 .tournament-content-enter:has(.team-season-hover-popover[data-open="true"]) > .mt-6.grid {
-  position: relative;
-  z-index: -1;
+  animation: none;
+  transform: none;
 }
 
 /* The legacy standings card is identified by its overflow menu icon. */
