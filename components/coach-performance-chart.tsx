@@ -10,6 +10,15 @@ const chartConfig = {
   value: { label: 'Puntuación', color: 'var(--chart-1)' },
 } satisfies ChartConfig
 
+function gradeForScore(score: number) {
+  if (score >= 90) return 'S'
+  if (score >= 80) return 'A'
+  if (score >= 70) return 'B'
+  if (score >= 60) return 'C'
+  if (score >= 50) return 'D'
+  return 'E'
+}
+
 type CoachPlayerStat = { assists: number; yellowCards: number; redCards: number }
 export type PerformanceGroup = { team: string; season: string; tournament: string; tournamentLabel: string; matches: CoachMatch[]; playerStats: CoachPlayerStat[] }
 
@@ -35,11 +44,11 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
   const goalDifferenceScore = Math.round(Math.max(0, Math.min(1, (perMatch(goalDifference) + 3) / 6)) * 100)
   const winRate = total ? (wins / total) * 100 : 0
   const data = [
-    { metric: 'Victorias', axisMetric: 'Victorias', value: score(winRate, 100), description: `${wins} victorias · ${format(winRate)}% de los partidos`, reference: '100 puntos con 100 % de victorias' },
-    { metric: 'Puntos por partido', axisMetric: 'Puntos/part.', value: score(perMatch(points), 3), description: `${points} puntos · ${format(perMatch(points))} por partido`, reference: '100 puntos con 3 puntos por partido' },
-    { metric: 'Diferencia de gol', axisMetric: 'Dif. de gol', value: goalDifferenceScore, description: `${goalDifference > 0 ? '+' : ''}${format(perMatch(goalDifference))} por partido`, reference: '50 puntos con diferencia neutra; 100 con +3 y 0 con −3 por partido' },
-    { metric: 'Goles a favor', axisMetric: 'A favor', value: score(perMatch(goals), 3), description: `${goals} goles · ${format(perMatch(goals))} por partido`, reference: '100 puntos con 3 goles a favor por partido' },
-    { metric: 'Goles recibidos', axisMetric: 'En contra', value: score(perMatch(conceded), 3, true), description: `${conceded} goles · ${format(perMatch(conceded))} por partido`, reference: '100 puntos sin recibir goles; 0 con 3 o más por partido' },
+    { metric: 'Victorias', axisMetric: 'Victorias', value: score(winRate, 100), description: `${wins} victorias · ${format(winRate)}% de los partidos`, reference: 'Nota máxima con 100 % de victorias' },
+    { metric: 'Puntos por partido', axisMetric: 'Puntos/part.', value: score(perMatch(points), 3), description: `${points} puntos · ${format(perMatch(points))} por partido`, reference: 'Nota máxima con 3 puntos por partido' },
+    { metric: 'Diferencia de gol', axisMetric: 'Dif. de gol', value: goalDifferenceScore, description: `${goalDifference > 0 ? '+' : ''}${format(perMatch(goalDifference))} por partido`, reference: 'La nota parte de diferencia neutra y se ajusta dentro del rango de −3 a +3 por partido' },
+    { metric: 'Goles a favor', axisMetric: 'A favor', value: score(perMatch(goals), 3), description: `${goals} goles · ${format(perMatch(goals))} por partido`, reference: 'Nota máxima con 3 goles a favor por partido' },
+    { metric: 'Goles recibidos', axisMetric: 'En contra', value: score(perMatch(conceded), 3, true), description: `${conceded} goles · ${format(perMatch(conceded))} por partido`, reference: 'Nota máxima sin goles recibidos; mínima con 3 o más por partido' },
   ]
 
   return (
@@ -70,19 +79,36 @@ export function CoachPerformanceChart({ name, kind, groups, seasons, badge }: { 
           <ChartContainer config={chartConfig} className="aspect-square w-full max-w-sm shrink-0 [--chart-1:oklch(0.82_0.16_85)]" aria-label={`Gráfico pentagonal del rendimiento de ${name}`}>
             <RadarChart data={data} outerRadius="57%" accessibilityLayer>
               <PolarGrid gridType="polygon" stroke="var(--pt-accent)" strokeOpacity={0.75} />
-              <PolarAngleAxis dataKey="axisMetric" tick={{ fill: 'var(--pt-text, #d1fae5)', fontSize: 12, fontWeight: 600 }} tickLine={false} />
+              <PolarAngleAxis
+                dataKey="axisMetric"
+                tickLine={false}
+                tick={(props) => {
+                  const row = data.find((item) => item.axisMetric === props.payload.value)
+                  if (!row) return null
+
+                  return (
+                    <g>
+                      <text x={props.x} y={props.y} dy="-0.2em" textAnchor={props.textAnchor} fill="var(--pt-text, #d1fae5)" fontSize={12} fontWeight={600}>{row.axisMetric}</text>
+                      <text x={props.x} y={props.y} dy="1.1em" textAnchor={props.textAnchor} fill="var(--color-value)" fontSize={14} fontWeight={700}>{gradeForScore(row.value)}</text>
+                    </g>
+                  )
+                }}
+              />
               <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} tickCount={5} />
               <Radar dataKey="value" stroke="var(--color-value)" fill="var(--color-value)" fillOpacity={0.18} strokeWidth={2} />
             </RadarChart>
           </ChartContainer>
-          <dl className="flex w-full max-w-lg flex-col gap-3">
-            {data.map(({ metric, value, description, reference }) => (
-              <div key={metric} className="flex items-center justify-between gap-4 border-b border-[color:var(--pt-accent)] pb-3 last:border-0">
-                <div><dt className="text-sm font-bold text-white">{metric}</dt><dd className="text-sm text-emerald-100">{description}</dd><dd className="text-sm text-emerald-100">{reference}</dd></div>
-                <dd className="shrink-0 font-mono text-lg font-bold text-amber-300">{value}/100</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="flex w-full max-w-lg flex-col gap-3">
+            <dl className="flex flex-col gap-3">
+              {data.map(({ metric, value, description, reference }) => (
+                <div key={metric} className="flex items-center justify-between gap-4 border-b border-[color:var(--pt-accent)] pb-3 last:border-0">
+                  <div><dt className="text-sm font-bold text-white">{metric}</dt><dd className="text-sm text-emerald-100">{description}</dd><dd className="text-sm text-emerald-100">{reference}</dd></div>
+                  <dd className="shrink-0 font-mono text-lg font-bold text-amber-300">{gradeForScore(value)}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-xs leading-relaxed text-emerald-100">Escala: S 90–100 · A 80–89 · B 70–79 · C 60–69 · D 50–59 · E 0–49</p>
+          </div>
         </div>
       ) : <p className="mt-5 text-sm leading-relaxed text-emerald-100">No hay partidos con resultado para la temporada y competición seleccionadas.</p>}
     </section>
