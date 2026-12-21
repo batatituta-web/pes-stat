@@ -194,6 +194,13 @@
   --pt-pitch: #075d2d;
   --pt-panel-alt: #103e2d;
   --pt-bracket-line: rgba(21, 154, 114, 0.55);
+  --grade-s: oklch(0.88 0.18 95);
+  --grade-a: oklch(0.78 0.14 230);
+  --grade-b: oklch(0.78 0.17 150);
+  --grade-c: oklch(0.76 0.15 300);
+  --grade-d: oklch(0.79 0.16 55);
+  --grade-e: oklch(0.76 0.17 25);
+  --grade-f: oklch(0.72 0.04 250);
 }
 
 html[data-theme='black'] {
